@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Công Chúa Chạy Tới Lâu Đài — Bé Học Đếm & Tập Viết Số</title>
+    <meta name="description" content="Trò chơi giáo dục mầm non giúp bé học đếm hình từ 1 đến 10 và tập viết chữ số chuẩn nét cùng Công Chúa nhỏ và Mèo Con đáng yêu.">
+    <meta name="theme-color" content="#ffe3ec">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:title" content="Công Chúa Chạy Tới Lâu Đài — Bé Học Đếm & Tập Viết Số">
+    <meta property="og:description" content="Đếm hình bí ẩn sau dấu '?' và tập viết chữ số lí thú từ 1 đến 10 cùng Công Chúa & Mèo Con!">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <link rel="manifest" href="./manifest.webmanifest">
+
+    <!-- Google Fonts: Lobster, Mali & Nunito (chữ số tròn trịa rõ nét cho bé mầm non) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Mali:wght@500;600;700&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+
+    <!-- CSS tĩnh đã biên dịch sẵn (thay thế hoàn toàn Tailwind CDN runtime giúp mở trang tức thì) -->
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body class="flex flex-col h-[100dvh] max-h-[100dvh] w-full overflow-hidden">
+
+    <!-- Canvas Pháo Hoa & Pháo Giấy Chiến Thắng -->
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+    <!-- ================= 1. THANH TRẠNG THÁI TRÊN CÙNG SIÊU GỌN (~42PX) ================= -->
+    <header id="gameHeader" class="w-full max-w-3xl mx-auto px-2 pt-1.5 pb-1 shrink-0 z-20">
+        <div id="gameHeaderBar" class="bg-[#fff9fb]/95 border-2 border-[#ffc2d4] rounded-2xl px-2 py-1 shadow-sm flex flex-col gap-1">
+            <div id="gameHeaderRow" class="flex items-center justify-between gap-1 min-h-[32px]">
+                <!-- Nhóm trái: Icon đôi (chạm để đổi nhân vật) + Nhãn Cấp độ & Độ khó đang chơi -->
+                <div class="flex items-center gap-1 min-w-0">
+                    <button type="button" id="headerMascotBadge" onclick="openCharacterModal(true)" title="Chạm để đổi cặp nhân vật bất kì lúc nào"
+                        class="hidden sm:flex px-1.5 h-7 shrink-0 rounded-xl bg-gradient-to-br from-[#ff5c8a] to-[#ff3b6b] items-center justify-center border border-white gap-0.5 shadow-sm cursor-pointer active:scale-95 transition">
+                        <span id="headerHeroEmoji" class="text-xs" aria-hidden="true">👸</span>
+                        <span id="headerPetEmoji" class="text-[11px]" aria-hidden="true">🐱</span>
+                        <span id="headerVehicleIcon" class="hidden text-xs pl-0.5" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" id="currentLevelBadge" onclick="openStartModal(true)" title="Chạm để đổi cấp độ hoặc độ khó bất kì lúc nào"
+                        class="bg-[#FFF0F6] active:bg-[#FFE3EC] border-2 border-[#ff85a8] text-[#c9184a] font-bold text-[11px] sm:text-xs px-2 py-0.5 rounded-xl whitespace-nowrap shadow-sm truncate">
+                        1–5 • 🌱 Dễ
+                    </button>
+                </div>
+
+                <!-- Nhóm giữa & phải: Tiến độ 🏰, Huy hiệu làm lại cuối 🔁, Âm thanh 🔊 & Cài đặt ⚙️ -->
+                <div class="flex items-center gap-1 shrink-0">
+                    <div id="scorePillBadge" class="flex items-center gap-0.5 bg-[#fff0f5] border-2 border-[#ffa6c1] px-2 py-0.5 rounded-xl" title="Tiến độ tới Lâu Đài">
+                        <span class="text-xs">🏰</span>
+                        <span id="validScoreText" class="font-num text-xs sm:text-sm text-[#c9184a]">0/5</span>
+                    </div>
+
+                    <div id="retryQueueBadge" title="Số câu phải làm lại ở cuối đường"
+                        class="bg-[#fff0f5] border-2 border-[#ffc2d4] text-[#9e1f47] text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-xl whitespace-nowrap transition-all">
+                        🔁 Cuối: 0
+                    </div>
+
+                    <button id="soundToggleBtn" onclick="toggleSound()" title="Bật/Tắt âm thanh & giọng đọc"
+                        class="header-icon-btn bg-[#ECFDF5] active:bg-[#D1FAE5] text-[#047857] border-2 border-[#6EE7B7] w-7 h-7 sm:w-8 sm:h-8 rounded-xl font-bold flex items-center justify-center text-xs sm:text-sm">
+                        🔊
+                    </button>
+
+                    <button id="settingsOpenBtn" onclick="openStartModal(true)" title="Mở cài đặt chế độ chơi"
+                        class="header-icon-btn bg-[#fff0f5] active:bg-[#ffe3ec] text-[#ff3b6b] border-2 border-[#ffa6c1] w-7 h-7 sm:w-8 sm:h-8 rounded-xl font-bold flex items-center justify-center text-xs sm:text-sm">
+                        ⚙️
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh tiến trình mảnh mai tích hợp gọn gàng -->
+            <div id="progressTrackWrap" class="w-full h-1.5 bg-[#ffe3ec] rounded-full overflow-hidden">
+                <div id="progressFillBar" class="h-full bg-gradient-to-r from-[#ff5c8a] via-[#ffd166] to-[#34d399] rounded-full transition-all duration-500" style="width: 0%;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= KHU VỰC CHƠI CHÍNH (TỐI ƯU VỪA KHÍT 100DVH) ================= -->
+    <main id="gameMain" class="flex-1 min-h-0 w-full max-w-3xl mx-auto px-2 pb-2 pt-0.5 flex flex-col gap-1.5">
+
+        <!-- 2. KHUNG CẢNH CỔ TÍCH THU GỌN BẦU TRỜI (~115PX TRÊN ĐIỆN THOẠI) -->
+        <section id="scenerySection" class="relative h-[115px] sm:h-[136px] shrink-0 rounded-2xl border-2 border-white shadow-md overflow-hidden select-none"
+            style="background: linear-gradient(180deg, #C7ECFF 0%, #FFE6F0 30%, #BDEFD7 31%, #78DFAC 100%);">
+
+            <!-- Bầu trời hồng-xanh pastel thu gọn, đồi cỏ hoa nhí & đường lát đá -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1000 212" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                    <linearGradient id="skyCompactGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop id="skyStop1" offset="0%" stop-color="#BFE8FF"/>
+                        <stop id="skyStop2" offset="58%" stop-color="#FFD9E8"/>
+                        <stop offset="100%" stop-color="#FFFDF9"/>
+                    </linearGradient>
+                    <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#C2F5DF"/>
+                        <stop offset="100%" stop-color="#88DFC0"/>
+                    </linearGradient>
+                    <linearGradient id="hillNear" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#9BEBCA"/>
+                        <stop offset="100%" stop-color="#5CD196"/>
+                    </linearGradient>
+                    <linearGradient id="goldenRoadGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#FFF4C2"/>
+                        <stop offset="55%" stop-color="#FDE08D"/>
+                        <stop offset="100%" stop-color="#F5C469"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- Dải bầu trời hồng pastel - kem mảnh mai phía trên -->
+                <rect x="0" y="0" width="1000" height="64" fill="url(#skyCompactGrad)"/>
+
+                <!-- Sao vàng cổ tích lấp lánh hiện nhẹ khi Phù Thủy Kẹo Tím xuất hiện -->
+                <g id="witchSkyStarsLayer" class="witch-sky-stars opacity-0 pointer-events-none">
+                    <circle cx="155" cy="18" r="2.6" fill="#FEF08A"/>
+                    <circle cx="290" cy="28" r="2" fill="#FDE047"/>
+                    <circle cx="430" cy="14" r="2.8" fill="#FEF08A"/>
+                    <circle cx="590" cy="24" r="2.2" fill="#FDE047"/>
+                    <circle cx="715" cy="15" r="2.6" fill="#FEF08A"/>
+                    <circle cx="885" cy="24" r="2.2" fill="#FDE047"/>
+                    <polygon points="358,10 360.5,15 366,15.5 362,19 363,24 358,21.5 353,24 354,19 350,15.5 355.5,15" fill="#FDE047" opacity="0.9"/>
+                    <polygon points="650,8 652,12.5 657,13 653.5,16 654.5,20.5 650,18 645.5,20.5 646.5,16 643,13 648,12.5" fill="#FEF08A" opacity="0.9"/>
+                    <polygon points="932,12 934,16 938,16.5 935,19 936,23 932,21 928,23 929,19 926,16.5 930,16" fill="#FDE047" opacity="0.88"/>
+                </g>
+
+                <!-- Ông mặt trời nhỏ ấm áp -->
+                <g transform="translate(56, 22)">
+                    <circle cx="0" cy="0" r="21" fill="#FFE885" opacity="0.5"/>
+                    <circle cx="0" cy="0" r="14.5" fill="#FFD166" stroke="#FFF" stroke-width="2.2"/>
+                    <circle cx="-4.5" cy="-2" r="1.9" fill="#8A4F00"/>
+                    <circle cx="4.5" cy="-2" r="1.9" fill="#8A4F00"/>
+                    <path d="M -4.5 4 Q 0 8 4.5 4" fill="none" stroke="#8A4F00" stroke-width="1.8" stroke-linecap="round"/>
+                </g>
+
+                <!-- Mây trắng kem nhỏ trôi nhẹ -->
+                <g id="cloudsLayer">
+                    <g transform="translate(210, 17) scale(0.62)">
+                        <ellipse cx="0" cy="8" rx="34" ry="13" fill="#FFFFFF"/>
+                        <circle cx="-14" cy="1" r="14" fill="#FFFFFF"/>
+                        <circle cx="10" cy="-2" r="17" fill="#FFFFFF"/>
+                    </g>
+                    <g transform="translate(510, 14) scale(0.56)">
+                        <ellipse cx="0" cy="8" rx="35" ry="13" fill="#FFFFFF"/>
+                        <circle cx="-14" cy="1" r="14" fill="#FFFFFF"/>
+                        <circle cx="10" cy="-2" r="17" fill="#FFFFFF"/>
+                    </g>
+                    <g transform="translate(800, 19) scale(0.62)">
+                        <ellipse cx="0" cy="8" rx="34" ry="13" fill="#FFFFFF"/>
+                        <circle cx="-13" cy="1" r="13" fill="#FFFFFF"/>
+                        <circle cx="10" cy="0" r="16" fill="#FFFFFF"/>
+                    </g>
+                </g>
+
+                <!-- Đồi cỏ xanh mướt -->
+                <path d="M -150 68 Q 40 28 230 68 Q 440 32 650 68 Q 860 28 1120 68 L 1120 104 L -150 104 Z" fill="url(#hillFar)"/>
+                <path d="M -100 84 Q 110 50 320 84 Q 550 52 780 84 Q 960 54 1180 84 L 1180 126 L -100 126 Z" fill="url(#hillNear)"/>
+
+                <!-- Thảm cỏ hoa nhí cổ tích -->
+                <rect x="0" y="78" width="1000" height="134" fill="#78E0AA"/>
+                <g id="sceneryPropsLayer"></g>
+
+                <!-- Con đường lát đá vàng kem dẫn về Lâu Đài -->
+                <rect x="0" y="124" width="1000" height="72" fill="url(#goldenRoadGrad)"/>
+                <line x1="0" y1="124" x2="1000" y2="124" stroke="#FFFBEB" stroke-width="3.5"/>
+                <line x1="0" y1="196" x2="1000" y2="196" stroke="#FFFBEB" stroke-width="3.5"/>
+                <g id="roadDashesLayer"></g>
+                <!-- Bãi cỏ tiền cảnh -->
+                <rect x="0" y="196" width="1000" height="18" fill="#54CB8E"/>
+            </svg>
+
+            <!-- MÈO CON ĐÁNG YÊU CHẠY THEO SAU LƯNG CÔNG CHÚA (BẤM VÀO KÊU MEO~ 💗) -->
+            <div id="kittenWrapper" onclick="petCuteKitten(event)"
+                class="absolute bottom-[5px] sm:bottom-[7px] z-20 transition-all duration-700 delay-[55ms] ease-out cursor-pointer"
+                style="left: 2%;">
+                <!-- Bong bóng lời thoại Meo~ 💗 -->
+                <div id="kittenBubble"
+                    class="hidden absolute -top-5 left-0 origin-bottom-left bg-white/95 border-2 border-[#ff5c8a] text-[#ff3b6b] text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap pointer-events-none z-30">
+                    Meo~ 💗
+                </div>
+                <!-- Bụi dấu chân hồng 🐾 khi mèo phi nước đại -->
+                <div id="pawDustContainer" class="absolute -left-2 bottom-1 pointer-events-none"></div>
+                <!-- Bong bóng phép thuật cổ tích khi Phù Thủy thả bùa bong bóng -->
+                <div id="petMagicBubbleOverlay" class="hidden magic-bubble-trap pointer-events-none" aria-hidden="true"></div>
+
+                <div id="kittenInner" class="cat-idle w-[46px] sm:w-[56px]">
+                    <svg viewBox="0 0 96 92" class="w-full h-auto drop-shadow-md overflow-visible">
+                        <!-- Bóng dưới chân mèo con -->
+                        <ellipse cx="48" cy="84" rx="22" ry="5" fill="#237A4B" opacity="0.28"/>
+
+                        <g class="cat-body-group">
+                            <!-- Đuôi mèo cong vẫy nhịp nhàng -->
+                            <g class="cat-tail">
+                                <path d="M 25 65 C 8 60 6 40 16 34 C 22 31 25 38 20 44"
+                                    fill="none" stroke="#FFF7F2" stroke-width="9" stroke-linecap="round"/>
+                                <path d="M 25 65 C 8 60 6 40 16 34"
+                                    fill="none" stroke="#FFC2D4" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+                            </g>
+
+                            <!-- Đôi chân sau mèo con -->
+                            <g class="cat-legs-back">
+                                <rect x="27" y="65" width="9" height="16" rx="4.5" fill="#FFE8EE" stroke="#FFD1DC" stroke-width="1.2"/>
+                                <rect x="34" y="66" width="9" height="16" rx="4.5" fill="#FFF9FB" stroke="#FFD1DC" stroke-width="1.2"/>
+                                <ellipse cx="38.5" cy="81" rx="5.2" ry="2.8" fill="#FFC2D4"/>
+                            </g>
+
+                            <!-- Thân mèo con trắng kem pha hồng đào -->
+                            <ellipse cx="46" cy="63" rx="21" ry="14" fill="#FFF9FB" stroke="#FFD6E2" stroke-width="1.6"/>
+                            <ellipse cx="48" cy="65" rx="13" ry="8.5" fill="#FFEef4"/>
+
+                            <!-- Đôi chân trước mèo con -->
+                            <g class="cat-legs-front">
+                                <rect x="51" y="66" width="9" height="16" rx="4.5" fill="#FFE8EE" stroke="#FFD1DC" stroke-width="1.2"/>
+                                <rect x="58" y="65" width="9" height="16" rx="4.5" fill="#FFF9FB" stroke="#FFD1DC" stroke-width="1.2"/>
+                                <ellipse cx="62.5" cy="81" rx="5.2" ry="2.8" fill="#FFC2D4"/>
+                            </g>
+
+                            <!-- Nơ hồng dâu & chuông vàng xinh xắn ở cổ -->
+                            <g transform="translate(54, 52)">
+                                <path d="M -12 -2 Q 0 3 10 -2" fill="none" stroke="#ff3b6b" stroke-width="4" stroke-linecap="round"/>
+                                <polygon points="-3,0 -11,-5 -11,5" fill="#ff5c8a" stroke="#FFF" stroke-width="1"/>
+                                <polygon points="3,0 11,-5 11,5" fill="#ff5c8a" stroke="#FFF" stroke-width="1"/>
+                                <circle cx="0" cy="2.5" r="4.5" fill="#FFD166" stroke="#D97706" stroke-width="1.2"/>
+                                <circle cx="0" cy="3.5" r="1.1" fill="#92400E"/>
+                            </g>
+
+                            <!-- Đầu mèo con bầu bĩnh -->
+                            <g transform="translate(52, 34)">
+                                <!-- Tai trái -->
+                                <g transform="translate(-13, -4)">
+                                    <g class="cat-ear-left">
+                                        <polygon points="-7,4 -4,-15 9,-2" fill="#FFF9FB" stroke="#FFD1DC" stroke-width="1.6" stroke-linejoin="round"/>
+                                        <polygon points="-4,2 -3,-10 5,-1" fill="#FF9EBB"/>
+                                    </g>
+                                </g>
+                                <!-- Tai phải -->
+                                <g transform="translate(11, -4)">
+                                    <g class="cat-ear-right">
+                                        <polygon points="-9,-2 4,-15 7,4" fill="#FFF9FB" stroke="#FFD1DC" stroke-width="1.6" stroke-linejoin="round"/>
+                                        <polygon points="-5,-1 3,-10 4,2" fill="#FF9EBB"/>
+                                    </g>
+                                </g>
+
+                                <!-- Khuôn mặt tròn kem hồng -->
+                                <ellipse cx="0" cy="3" rx="20" ry="17" fill="#FFF9FB" stroke="#FFD6E2" stroke-width="1.6"/>
+                                <!-- Vằn trán hồng đào ngọt ngào -->
+                                <path d="M 0 -12 L 0 -6 M -5 -11 L -3 -6 M 5 -11 L 3 -6" stroke="#FFB3C6" stroke-width="2.2" stroke-linecap="round"/>
+
+                                <!-- Má ửng hồng -->
+                                <ellipse cx="-11" cy="7" rx="4.5" ry="2.6" fill="#ff85a8" opacity="0.72"/>
+                                <ellipse cx="11" cy="7" rx="4.5" ry="2.6" fill="#ff85a8" opacity="0.72"/>
+
+                                <!-- Đôi mắt long lanh -->
+                                <g class="cat-eyes">
+                                    <circle cx="-7" cy="2" r="3.4" fill="#3B1F2B"/>
+                                    <circle cx="-8" cy="0.8" r="1.2" fill="#FFFFFF"/>
+                                    <circle cx="7" cy="2" r="3.4" fill="#3B1F2B"/>
+                                    <circle cx="6" cy="0.8" r="1.2" fill="#FFFFFF"/>
+                                </g>
+
+                                <!-- Mũi hồng & miệng mèo chữ ω -->
+                                <polygon points="-2.5,5.5 2.5,5.5 0,8.2" fill="#ff5c8a"/>
+                                <path d="M -5 9.5 Q -2.5 12.5 0 9.2 Q 2.5 12.5 5 9.5" fill="none" stroke="#A43858" stroke-width="1.7" stroke-linecap="round"/>
+
+                                <!-- Râu mèo hai bên -->
+                                <path d="M -15 4 L -23 2 M -15 7 L -23 8" stroke="#D4A5B5" stroke-width="1.3" stroke-linecap="round"/>
+                                <path d="M 15 4 L 23 2 M 15 7 L 23 8" stroke="#D4A5B5" stroke-width="1.3" stroke-linecap="round"/>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- NÀNG CÔNG CHÚA NHỎ CHẠY BỘ PHÍA TRƯỚC MÈO CON -->
+            <div id="princessRunnerWrapper"
+                class="absolute bottom-[5px] sm:bottom-[7px] z-[22] transition-all duration-700 ease-out pointer-events-none"
+                style="left: calc(2% + 44px);">
+                <!-- Bong bóng lời thoại ngắn của Công Chúa khi vấp té hoặc đứng dậy -->
+                <div id="princessBubble"
+                    class="hidden absolute left-[46%] bottom-[55%] origin-bottom-left bg-[#FFF9FB]/95 border-2 border-[#FB923C] text-[#C2410C] text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap pointer-events-none z-30">
+                    Ui da! 😣
+                </div>
+                <!-- Hạt bụi sao lấp lánh dưới bước chân khi chạy -->
+                <div id="footstepSparkleContainer" class="absolute -left-3 bottom-1 pointer-events-none"></div>
+                <!-- Hiệu ứng bụi/sao nhỏ khi công chúa vấp té -->
+                <div id="tripEffectContainer" class="absolute left-[62%] bottom-2 pointer-events-none z-30"></div>
+                <!-- Ly đồ uống hiện ra khi Công Chúa / Hoàng Tử thưởng thức đồ uống lúc chạy bộ -->
+                <div id="heroDrinkOverlay"
+                    class="hidden absolute left-[56%] bottom-[38%] w-[34px] sm:w-[42px] h-[36px] sm:h-[44px] pointer-events-none z-[32]">
+                    <div id="heroDrinkCup" class="w-full h-full"></div>
+                </div>
+
+                <div id="princessInner" class="princess-idle w-[68px] sm:w-[82px]">
+                    <svg viewBox="0 0 130 154" class="w-full h-auto drop-shadow-md overflow-visible">
+                        <defs>
+                            <linearGradient id="dressGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#FFB3C6"/>
+                                <stop offset="55%" stop-color="#FF8DA1"/>
+                                <stop offset="100%" stop-color="#FF5C77"/>
+                            </linearGradient>
+                            <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#FFF3B0"/>
+                                <stop offset="100%" stop-color="#FFB703"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Bóng tròn dưới chân công chúa -->
+                        <ellipse class="foot-shadow" cx="65" cy="144" rx="25" ry="6" fill="#237A4B" opacity="0.3"/>
+
+                        <!-- Viên đá nhỏ vui nhộn trên đường khi công chúa vấp chân -->
+                        <g class="trip-pebble">
+                            <ellipse cx="86" cy="141" rx="7.5" ry="4.5" fill="#C4A484" stroke="#8C6D53" stroke-width="1.4"/>
+                            <ellipse cx="84" cy="139.5" rx="3" ry="1.4" fill="#F3E2D0" opacity="0.85"/>
+                        </g>
+
+                        <!-- Đám mây bụi nhẹ khi công chúa té xuống đường -->
+                        <g class="trip-dust-cloud">
+                            <circle cx="110" cy="136" r="7.5" fill="#FFFDF5" opacity="0.88"/>
+                            <circle cx="121" cy="132" r="5.5" fill="#FFF7E0" opacity="0.82"/>
+                            <circle cx="101" cy="131" r="4.8" fill="#FFFFFF" opacity="0.8"/>
+                        </g>
+
+                        <g class="princess-body-all">
+                            <!-- Tóc bồng bềnh phía sau -->
+                            <g class="princess-hair-back princess-long-hair">
+                                <path d="M 42 38 C 46 23 84 23 88 38 C 94 49 95 66 91 79 C 89 86 83 90 76 89 Q 64 91 52 89 C 44 90 38 86 36 78 C 33 65 35 49 42 38 Z"
+                                    fill="#6B3725" stroke="#522718" stroke-width="1.5" stroke-linejoin="round"/>
+                                <path d="M 41 56 C 38 66 39 76 44 83" fill="none" stroke="#8C4E38" stroke-width="2.2" stroke-linecap="round" opacity="0.48"/>
+                                <path d="M 88 57 C 90 66 89 75 84 82" fill="none" stroke="#8C4E38" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+                            </g>
+
+                            <!-- Tay sau vung vẩy -->
+                            <g class="arm-back">
+                                <path d="M 68 76 Q 82 88 88 96" fill="none" stroke="#FFE0BD" stroke-width="8.5" stroke-linecap="round"/>
+                                <circle cx="89" cy="97" r="5" fill="#FFE0BD"/>
+                                <circle cx="70" cy="76" r="7.5" fill="#FFB3C6" stroke="#FFF" stroke-width="1.5"/>
+                            </g>
+
+                            <!-- Chân sau + Giày búp bê xinh xắn -->
+                            <g class="leg-back">
+                                <path d="M 59 108 L 55 134" stroke="#FFE0BD" stroke-width="9" stroke-linecap="round"/>
+                                <path d="M 55 125 L 55 135" stroke="#FFFFFF" stroke-width="9.5" stroke-linecap="round"/>
+                                <!-- Giày búp bê hồng đậm có quai vàng -->
+                                <path d="M 48 135 Q 55 132 67 135 Q 71 138 68 142 L 48 142 Q 45 139 48 135 Z"
+                                    fill="#E11D48" stroke="#FFF" stroke-width="1.5"/>
+                                <circle cx="58" cy="136" r="2" fill="#FFD166"/>
+                            </g>
+
+                            <!-- Chân trước + Giày búp bê xinh xắn -->
+                            <g class="leg-front">
+                                <path d="M 69 108 L 72 135" stroke="#FFE0BD" stroke-width="9" stroke-linecap="round"/>
+                                <path d="M 71 126 L 72 136" stroke="#FFFFFF" stroke-width="9.5" stroke-linecap="round"/>
+                                <!-- Giày búp bê dâu hồng có khóa vàng -->
+                                <path d="M 65 136 Q 73 133 85 136 Q 89 139 86 143 L 65 143 Q 62 140 65 136 Z"
+                                    fill="#FF4769" stroke="#FFF" stroke-width="1.5"/>
+                                <circle cx="75" cy="137" r="2.2" fill="#FFD166"/>
+                            </g>
+
+                            <!-- Thân trên, váy xòe hồng pastel cổ tích & khuôn mặt -->
+                            <g class="princess-upper">
+                                <!-- Váy xòe cổ tích viền ren trắng -->
+                                <g class="princess-skirt">
+                                    <path d="M 50 84 Q 36 104 33 119 Q 65 127 97 118 Q 92 102 78 84 Z"
+                                        fill="#FFFDF7" stroke="#FFD1DC" stroke-width="1.5"/>
+                                    <path d="M 51 82 Q 38 100 36 113 Q 50 119 65 114 Q 80 119 94 112 Q 90 99 77 82 Z"
+                                        fill="url(#dressGrad)" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+                                    <!-- Thắt lưng nơ vàng hoàng gia -->
+                                    <path d="M 51 84 Q 64 88 77 84" fill="none" stroke="#FFD166" stroke-width="4.5" stroke-linecap="round"/>
+                                </g>
+
+                                <!-- Áo công chúa cổ tích -->
+                                <path d="M 52 68 Q 64 65 76 68 L 78 84 Q 64 87 50 84 Z"
+                                    fill="url(#dressGrad)" stroke="#FFFFFF" stroke-width="2"/>
+                                <circle cx="65" cy="76" r="3.2" fill="#FFFDF7"/>
+
+                                <!-- Tay trước tay phồng dễ thương -->
+                                <g class="arm-front">
+                                    <path d="M 58 76 Q 48 89 45 97" fill="none" stroke="#FFE0BD" stroke-width="8.5" stroke-linecap="round"/>
+                                    <circle cx="44" cy="98" r="5" fill="#FFE0BD"/>
+                                    <circle cx="57" cy="75" r="8" fill="#FFB3C6" stroke="#FFF" stroke-width="1.8"/>
+                                </g>
+
+                                <!-- Tay trước vòng sang ôm Hoàng Tử khi đoàn tụ tại Lâu Đài -->
+                                <g class="princess-arm-hug">
+                                    <path d="M 58 76 Q 76 88 97 82" fill="none" stroke="#FFE0BD" stroke-width="8.5" stroke-linecap="round"/>
+                                    <circle cx="99" cy="81" r="5" fill="#FFE0BD" stroke="#F3C19D" stroke-width="0.9"/>
+                                    <circle cx="58" cy="75" r="8" fill="#FFB3C6" stroke="#FFF" stroke-width="1.8"/>
+                                </g>
+
+                                <!-- Khuôn mặt công chúa 4-5 tuổi bầu bĩnh -->
+                                <g transform="translate(65, 45)">
+                                    <g class="princess-head-tilt">
+                                        <circle cx="0" cy="4" r="23" fill="#FFE2C4" stroke="#F3C19D" stroke-width="1.5"/>
+                                        <!-- Tóc mái mềm mại -->
+                                        <path d="M -23 2 C -22 -16 -6 -22 8 -20 C 20 -18 25 -8 23 4 C 16 -5 7 -7 -2 -5 C -11 -7 -18 -3 -23 2 Z"
+                                            fill="#6B3725"/>
+                                        <path d="M -14 -11 Q -1 -18 13 -12" fill="none" stroke="#8C4E38" stroke-width="2.2" stroke-linecap="round" opacity="0.52"/>
+                                        <!-- Lọn tóc mai hai bên -->
+                                        <path d="M -22 1 Q -26 11 -20 17" fill="none" stroke="#6B3725" stroke-width="5" stroke-linecap="round"/>
+                                        <path d="M 22 2 Q 25 11 20 16" fill="none" stroke="#6B3725" stroke-width="4.5" stroke-linecap="round"/>
+
+                                        <!-- Đôi má ửng hồng -->
+                                        <g class="princess-cheeks">
+                                            <ellipse cx="-11" cy="10" rx="5" ry="3" fill="#FF8DA1" opacity="0.78"/>
+                                            <ellipse cx="13" cy="10" rx="5" ry="3" fill="#FF8DA1" opacity="0.78"/>
+                                        </g>
+
+                                        <!-- Đôi mắt to tròn chớp mắt tự nhiên -->
+                                        <g class="princess-eyes">
+                                            <circle cx="-6" cy="4" r="3.6" fill="#3B1F2B"/>
+                                            <circle cx="-7.2" cy="2.6" r="1.3" fill="#FFFFFF"/>
+                                            <circle cx="10" cy="4" r="3.6" fill="#3B1F2B"/>
+                                            <circle cx="8.8" cy="2.6" r="1.3" fill="#FFFFFF"/>
+                                        </g>
+
+                                        <!-- Đôi mắt nhắm tịt > < dễ thương khi vấp té -->
+                                        <g class="princess-eyes-trip">
+                                            <path d="M -10 1 L -4 4.2 L -10 7.2" fill="none" stroke="#3B1F2B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <path d="M 14 1 L 8 4.2 L 14 7.2" fill="none" stroke="#3B1F2B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </g>
+
+                                        <!-- Đôi mắt cười híp ^ ^ hạnh phúc khi ôm Hoàng Tử -->
+                                        <g class="princess-eyes-hug">
+                                            <path d="M -10 5 Q -6 -0.5 -2 5" fill="none" stroke="#3B1F2B" stroke-width="2.5" stroke-linecap="round"/>
+                                            <path d="M 6 5 Q 10 -0.5 14 5" fill="none" stroke="#3B1F2B" stroke-width="2.5" stroke-linecap="round"/>
+                                        </g>
+
+                                        <!-- Nụ cười tươi tắn -->
+                                        <path class="princess-mouth-happy" d="M -2 12 Q 2.5 17.5 7.5 12" fill="none" stroke="#C93B5B" stroke-width="2.4" stroke-linecap="round"/>
+
+                                        <!-- Biểu cảm miệng bất ngờ nhẹ khi vấp té -->
+                                        <g class="princess-mouth-trip">
+                                            <ellipse cx="2.5" cy="14" rx="3.4" ry="3.8" fill="#FF758F" stroke="#C93B5B" stroke-width="1.8"/>
+                                        </g>
+
+                                        <!-- Vương miện vàng đính ngọc lấp lánh -->
+                                        <g transform="translate(0, -19)">
+                                            <g class="princess-crown">
+                                                <polygon points="-15,5 -17,-9 -6,-2 0,-15 6,-2 17,-9 15,5"
+                                                    fill="url(#crownGold)" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/>
+                                                <circle cx="0" cy="-5" r="2.6" fill="#FF5C77"/>
+                                                <circle cx="-9" cy="-1.5" r="1.8" fill="#38BDF8"/>
+                                                <circle cx="9" cy="-1.5" r="1.8" fill="#38BDF8"/>
+                                            </g>
+                                        </g>
+
+                                        <!-- Vòng sao chóng mặt vui nhộn khi sai vượt giới hạn -->
+                                        <g transform="translate(3, -32)">
+                                            <g class="princess-dizzy-halo">
+                                                <ellipse cx="0" cy="0" rx="22" ry="6.5" fill="none" stroke="#FBBF24" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.88"/>
+                                                <g class="dizzy-star-left">
+                                                    <polygon points="-19,-2 -17.5,1 -14.5,1.3 -16.8,3.2 -16,6.2 -19,4.6 -22,6.2 -21.2,3.2 -23.5,1.3 -20.5,1"
+                                                        fill="#FFD166" stroke="#D97706" stroke-width="0.9"/>
+                                                </g>
+                                                <g class="dizzy-star-right">
+                                                    <polygon points="19,-5 20.3,-2.5 23,-2.2 21,-0.4 21.6,2.2 19,0.9 16.4,2.2 17,-0.4 15,-2.2 17.7,-2.5"
+                                                        fill="#FFF3B0" stroke="#F59E0B" stroke-width="0.9"/>
+                                                </g>
+                                                <circle cx="0" cy="-6.5" r="2.4" fill="#FF5C8A"/>
+                                            </g>
+                                        </g>
+                                    </g>
+                                </g>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- HOÀNG TỬ NHÍ CHẠY TỪ LÂU ĐÀI RA ĐÓN VÀ ÔM CÔNG CHÚA KHI VỀ ĐÍCH -->
+            <div id="princeRunnerWrapper"
+                class="hidden absolute bottom-[5px] sm:bottom-[7px] z-[24] pointer-events-none"
+                style="left: 72%; opacity: 0;">
+                <!-- Hạt sao lấp lánh dưới bước chân Hoàng Tử khi chạy ra đón -->
+                <div id="princeFootstepContainer" class="absolute -right-2 bottom-1 pointer-events-none"></div>
+
+                <div id="princeInner" class="prince-idle w-[68px] sm:w-[82px]">
+                    <svg viewBox="0 0 130 154" class="w-full h-auto drop-shadow-md overflow-visible">
+                        <defs>
+                            <linearGradient id="princeTunicGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#60A5FA"/>
+                                <stop offset="55%" stop-color="#3B82F6"/>
+                                <stop offset="100%" stop-color="#2563EB"/>
+                            </linearGradient>
+                            <linearGradient id="princeCapeGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#2563EB"/>
+                                <stop offset="100%" stop-color="#1E3A8A"/>
+                            </linearGradient>
+                            <linearGradient id="princeCrownGold" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#FFF3B0"/>
+                                <stop offset="100%" stop-color="#FFB703"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Bóng tròn dưới chân Hoàng Tử -->
+                        <ellipse class="prince-foot-shadow" cx="65" cy="144" rx="25" ry="6" fill="#237A4B" opacity="0.3"/>
+
+                        <g class="prince-body-all">
+                            <!-- Áo choàng hoàng gia tung bay phía sau lưng (hướng về bên phải khi chạy sang trái) -->
+                            <g class="prince-cape">
+                                <path d="M 71 70 C 90 74 103 95 107 120 C 96 124 82 121 71 114 Z"
+                                    fill="url(#princeCapeGrad)" stroke="#1E3A8A" stroke-width="1.6" stroke-linejoin="round"/>
+                                <path d="M 72 78 C 85 84 95 100 98 117 C 89 119 80 116 71 110 Z"
+                                    fill="#FEF08A" opacity="0.52"/>
+                                <path d="M 72 113 Q 88 121 105 119" fill="none" stroke="#FFD166" stroke-width="2.2" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Tay sau vung vẩy (phía bên trái cơ thể, hướng về Công Chúa) -->
+                            <g class="prince-arm-back">
+                                <path d="M 59 76 Q 46 88 41 96" fill="none" stroke="#3B82F6" stroke-width="8.8" stroke-linecap="round"/>
+                                <path d="M 45 92 L 42 96" stroke="#FFD166" stroke-width="8.8" stroke-linecap="round"/>
+                                <circle cx="40" cy="97" r="5" fill="#FFE0BD"/>
+                                <circle cx="58" cy="75" r="7" fill="#60A5FA" stroke="#FFF" stroke-width="1.4"/>
+                            </g>
+
+                            <!-- Chân sau + Ủng hoàng tử mũi quay sang trái -->
+                            <g class="prince-leg-back">
+                                <path d="M 71 106 L 75 133" stroke="#E2E8F0" stroke-width="9.2" stroke-linecap="round"/>
+                                <path d="M 74 124 L 75 134" stroke="#92400E" stroke-width="9.6" stroke-linecap="round"/>
+                                <path d="M 82 135 Q 75 132 63 135 Q 59 138 62 142 L 82 142 Q 85 139 82 135 Z"
+                                    fill="#92400E" stroke="#FFF" stroke-width="1.5"/>
+                                <path d="M 70 125 L 79 125" stroke="#FFD166" stroke-width="2.4" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Chân trước + Ủng hoàng tử mũi quay sang trái -->
+                            <g class="prince-leg-front">
+                                <path d="M 61 106 L 58 134" stroke="#FFFFFF" stroke-width="9.2" stroke-linecap="round"/>
+                                <path d="M 59 125 L 58 135" stroke="#B45309" stroke-width="9.6" stroke-linecap="round"/>
+                                <path d="M 65 136 Q 57 133 45 136 Q 41 139 44 143 L 65 143 Q 68 140 65 136 Z"
+                                    fill="#B45309" stroke="#FFF" stroke-width="1.5"/>
+                                <path d="M 54 126 L 63 126" stroke="#FFD166" stroke-width="2.4" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Thân trên, áo choàng hoàng tử xanh dương - vàng & khuôn mặt -->
+                            <g class="prince-upper">
+                                <!-- Vạt áo hoàng tử xanh dương hoàng gia -->
+                                <path d="M 51 87 L 45 109 Q 65 114 85 109 L 79 87 Z"
+                                    fill="url(#princeTunicGrad)" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+                                <!-- Viền vàng chân vạt áo -->
+                                <path d="M 47 107 Q 65 112 83 107" fill="none" stroke="#FFD166" stroke-width="2.4" stroke-linecap="round"/>
+
+                                <!-- Thân áo hoàng tử -->
+                                <path d="M 52 67 Q 65 64 78 67 L 79 88 Q 65 91 51 88 Z"
+                                    fill="url(#princeTunicGrad)" stroke="#FFFFFF" stroke-width="2"/>
+
+                                <!-- Nẹp áo & khuy vàng hoàng gia -->
+                                <line x1="61" y1="68" x2="60" y2="108" stroke="#FFD166" stroke-width="2.3" stroke-linecap="round"/>
+                                <circle cx="60.6" cy="75" r="2.1" fill="#FFF3B0" stroke="#D97706" stroke-width="0.8"/>
+                                <circle cx="60.3" cy="82" r="2.1" fill="#FFF3B0" stroke="#D97706" stroke-width="0.8"/>
+
+                                <!-- Cổ áo trắng hoàng gia & khuy cài áo choàng bằng vàng -->
+                                <path d="M 55 67 Q 65 71 75 67" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+                                <circle cx="64" cy="69" r="3.4" fill="#FFD166" stroke="#D97706" stroke-width="1.1"/>
+
+                                <!-- Thắt lưng vàng & khóa vuông hoàng gia -->
+                                <path d="M 51 88 Q 65 92 79 88" fill="none" stroke="#FBBF24" stroke-width="4.8" stroke-linecap="round"/>
+                                <rect x="57" y="85.5" width="7" height="6" rx="1.6" fill="#FFF3B0" stroke="#D97706" stroke-width="1.3"/>
+
+                                <!-- Cầu vai vàng nhỏ xinh -->
+                                <ellipse cx="73" cy="71" rx="6.5" ry="3.3" fill="#FFD166" stroke="#D97706" stroke-width="1.1"/>
+
+                                <!-- Tay trước khi đứng/chạy (bên phải cơ thể) -->
+                                <g class="prince-arm-front">
+                                    <path d="M 73 76 Q 83 88 86 96" fill="none" stroke="#3B82F6" stroke-width="8.8" stroke-linecap="round"/>
+                                    <path d="M 83 92 L 85 96" stroke="#FFD166" stroke-width="8.8" stroke-linecap="round"/>
+                                    <circle cx="87" cy="97" r="5" fill="#FFE0BD"/>
+                                    <circle cx="73" cy="75" r="7.5" fill="#60A5FA" stroke="#FFF" stroke-width="1.6"/>
+                                </g>
+
+                                <!-- Tay trước vòng sang trái ôm trọn lấy Công Chúa -->
+                                <g class="prince-arm-hug">
+                                    <path d="M 73 76 Q 51 90 27 84" fill="none" stroke="#FFFFFF" stroke-width="11.5" stroke-linecap="round" opacity="0.85"/>
+                                    <path d="M 73 76 Q 51 90 27 84" fill="none" stroke="#3B82F6" stroke-width="8.8" stroke-linecap="round"/>
+                                    <path d="M 33 85 L 28 84" stroke="#FFD166" stroke-width="9" stroke-linecap="round"/>
+                                    <circle cx="22" cy="83" r="5.2" fill="#FFE0BD" stroke="#E8B48A" stroke-width="1.1"/>
+                                    <circle cx="73" cy="75" r="7.5" fill="#60A5FA" stroke="#FFF" stroke-width="1.6"/>
+                                </g>
+
+                                <!-- Khuôn mặt Hoàng Tử nhí 4-5 tuổi bầu bĩnh, hướng sang trái về phía Công Chúa -->
+                                <g transform="translate(65, 45)">
+                                    <g class="prince-head-tilt">
+                                        <!-- Tai nhỏ bên phải -->
+                                        <circle cx="21" cy="5" r="4.5" fill="#FFE2C4" stroke="#F3C19D" stroke-width="1.3"/>
+                                        <!-- Khuôn mặt tròn bầu bĩnh -->
+                                        <circle cx="0" cy="4" r="23" fill="#FFE2C4" stroke="#F3C19D" stroke-width="1.5"/>
+
+                                        <!-- Mái tóc Hoàng Tử nâu ấm bồng bềnh dễ thương -->
+                                        <path d="M -23 2 C -24 -15 -8 -23 8 -21 C 21 -19 26 -7 23 6 C 21 -1 17 -6 12 -5 C 8 -10 1 -11 -5 -6 C -11 -10 -18 -5 -23 2 Z"
+                                            fill="#4F2B1D"/>
+                                        <!-- Lọn tóc mái rủ nhẹ & tóc mai gọn gàng -->
+                                        <path d="M -20 -2 Q -12 -12 -3 -8" fill="none" stroke="#7A4634" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+                                        <path d="M 20 -2 Q 25 6 20 13" fill="none" stroke="#4F2B1D" stroke-width="5.2" stroke-linecap="round"/>
+                                        <path d="M -22 1 Q -24 6 -21 10" fill="none" stroke="#4F2B1D" stroke-width="3.6" stroke-linecap="round"/>
+
+                                        <!-- Đôi má ửng hồng -->
+                                        <g class="prince-cheeks">
+                                            <ellipse cx="-13" cy="10" rx="4.8" ry="2.8" fill="#FF8DA1" opacity="0.72"/>
+                                            <ellipse cx="11" cy="10" rx="4.8" ry="2.8" fill="#FF8DA1" opacity="0.72"/>
+                                        </g>
+
+                                        <!-- Đôi mắt to tròn long lanh hướng về Công Chúa -->
+                                        <g class="prince-eyes">
+                                            <circle cx="-10" cy="4" r="3.6" fill="#3B1F2B"/>
+                                            <circle cx="-11.2" cy="2.6" r="1.3" fill="#FFFFFF"/>
+                                            <circle cx="6" cy="4" r="3.6" fill="#3B1F2B"/>
+                                            <circle cx="4.8" cy="2.6" r="1.3" fill="#FFFFFF"/>
+                                        </g>
+
+                                        <!-- Đôi mắt cười híp ^ ^ hạnh phúc khi ôm Công Chúa -->
+                                        <g class="prince-eyes-hug">
+                                            <path d="M -14 5 Q -10 -0.5 -6 5" fill="none" stroke="#3B1F2B" stroke-width="2.5" stroke-linecap="round"/>
+                                            <path d="M 2 5 Q 6 -0.5 10 5" fill="none" stroke="#3B1F2B" stroke-width="2.5" stroke-linecap="round"/>
+                                        </g>
+
+                                        <!-- Nụ cười rạng rỡ ấm áp -->
+                                        <path class="prince-mouth-happy" d="M -7.5 12 Q -2.5 17.5 2 12" fill="none" stroke="#C93B5B" stroke-width="2.4" stroke-linecap="round"/>
+
+                                        <!-- Vương miện vàng Hoàng Tử đính ngọc xanh sapphire -->
+                                        <g transform="translate(0, -19)">
+                                            <g class="prince-crown">
+                                                <polygon points="-14,5 -16,-8 -5,-2 0,-14 5,-2 16,-8 14,5"
+                                                    fill="url(#princeCrownGold)" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/>
+                                                <circle cx="0" cy="-4.5" r="2.7" fill="#2563EB"/>
+                                                <circle cx="-0.7" cy="-5.3" r="0.8" fill="#FFFFFF"/>
+                                                <circle cx="-8.5" cy="-1.5" r="1.8" fill="#FF5C77"/>
+                                                <circle cx="8.5" cy="-1.5" r="1.8" fill="#FF5C77"/>
+                                            </g>
+                                        </g>
+                                    </g>
+                                </g>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- CÔNG CHÚA & MÈO CON CÙNG ĐI CHUNG TRÊN PHƯƠNG TIỆN ĐÃ CHỌN -->
+            <div id="sharedVehicleWrapper" onclick="petCuteKitten(event)"
+                class="hidden absolute bottom-[5px] sm:bottom-[7px] z-20 transition-all duration-700 ease-out cursor-pointer"
+                style="left: 3%;">
+                <!-- Bong bóng lời thoại trên xe -->
+                <div id="vehicleBubble"
+                    class="hidden absolute -top-5 left-[24%] origin-bottom-left bg-white/95 border-2 border-[#ff5c8a] text-[#ff3b6b] text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap pointer-events-none z-30">
+                    Kính coong! 🚲
+                </div>
+                <!-- Hạt hiệu ứng đuôi xe (hoa, mây, sao, khói tàu...) -->
+                <div id="vehicleTrailContainer" class="absolute -left-2 bottom-2 pointer-events-none"></div>
+                <!-- Ly đồ uống hiện ra cạnh Công Chúa / Hoàng Tử khi đang ngồi trên phương tiện -->
+                <div id="vehicleDrinkOverlay"
+                    class="hidden absolute left-[44%] bottom-[48%] w-[32px] sm:w-[38px] h-[34px] sm:h-[40px] pointer-events-none z-[32]">
+                    <div id="vehicleDrinkCup" class="w-full h-full"></div>
+                </div>
+                <!-- Bong bóng phép thuật bao nhẹ quanh xe khi Phù Thủy thả bùa bong bóng -->
+                <div id="vehicleMagicBubbleOverlay" class="hidden magic-bubble-trap magic-bubble-vehicle pointer-events-none" aria-hidden="true"></div>
+                <!-- Khung chứa SVG xe đang đi -->
+                <div id="sharedVehicleInner" class="vehicle-idle veh-size-compact"></div>
+            </div>
+
+            <!-- BÓNG PHƯƠNG TIỆN BIẾN MẤT KHI TRẢ LỜI SAI & RỚT KHỎI XE -->
+            <div id="vanishingVehicleGhost"
+                class="hidden absolute bottom-[5px] sm:bottom-[7px] z-30 pointer-events-none"
+                style="left: 3%;">
+                <div id="vanishingVehicleInner" class="veh-size-compact"></div>
+            </div>
+
+            <!-- CHƯỚNG NGẠI VẬT PHÉP THUẬT TRÊN ĐƯỜNG KÈM BẢNG DẤU "?" PHÁT SÁNG -->
+            <div id="obstacleContainer"
+                class="absolute right-12 sm:right-24 bottom-[5px] sm:bottom-[7px] z-20 flex flex-col items-center transition-all duration-500"
+                style="transform: translateX(0px);">
+                <div id="obstacleNameTag"
+                    class="bg-white/95 border-2 border-[#ff85a8] text-[#9e1f47] text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-sm mb-0.5 whitespace-nowrap">
+                    Chặng 1 / 10
+                </div>
+                <div class="relative flex items-end justify-center">
+                    <div id="obstacleVisual" class="w-[82px] sm:w-[104px] h-[52px] sm:h-[66px] flex items-end justify-center relative">
+                        <!-- Dựng SVG chướng ngại vật bằng JS -->
+                    </div>
+                    <!-- Bảng dấu "?" phát sáng gắn trên chướng ngại vật -->
+                    <div id="roadMysterySign"
+                        class="mystery-box-idle absolute -top-1 left-1/2 -translate-x-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-gradient-to-b from-[#FFD166] to-[#F59E0B] border-2 border-white shadow-md flex items-center justify-center font-bold text-xs sm:text-sm text-[#5A1830]">
+                        ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- CÔ PHÙ THỦY KẸO TÍM TINH NGHỊCH BAY XUỐNG CẢN ĐƯỜNG (XEN KẼ BẤT NGỜ) -->
+            <div id="witchActorContainer"
+                class="hidden absolute right-11 sm:right-20 bottom-[8px] sm:bottom-[10px] z-[24] flex flex-col items-center pointer-events-none">
+                <!-- Bong bóng lời thoại tinh nghịch của Phù Thủy -->
+                <div id="witchSpeechBubble"
+                    class="hidden absolute -top-6 right-0 origin-bottom-right bg-[#FAF5FF]/95 border-2 border-[#A855F7] text-[#6B21A8] text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap z-30">
+                    Hihi! Phá 2 khiên phép nhé! 🪄
+                </div>
+                <!-- 2 Lá chắn phép thuật (🔮🔮) nổi cạnh Phù Thủy -->
+                <div id="witchShieldsRow"
+                    class="flex items-center gap-1 bg-[#FAF5FF]/95 border-2 border-[#C084FC] px-2 py-0.5 rounded-full shadow-sm mb-0.5 z-20">
+                    <span class="text-[10px] sm:text-xs font-bold text-[#6B21A8]">🧙‍♀️</span>
+                    <span id="witchShieldOrb_1" class="witch-shield-orb text-xs sm:text-sm leading-none">🔮</span>
+                    <span id="witchShieldOrb_2" class="witch-shield-orb text-xs sm:text-sm leading-none">🔮</span>
+                </div>
+                <!-- Khung SVG Cô Phù Thủy cưỡi chổi bay -->
+                <div id="witchVisual" class="witch-hover w-[78px] sm:w-[98px] relative">
+                    <!-- Dựng SVG Phù Thủy bằng JS -->
+                </div>
+            </div>
+
+            <!-- NHÃN THÔNG BÁO SỰ KIỆN BẤT NGỜ TRÊN ĐƯỜNG (VẬT CẢN ĐẶC BIỆT / PHÙ THỦY) -->
+            <div id="encounterAlertBanner"
+                class="hidden absolute top-1.5 left-1/2 -translate-x-1/2 z-[34] bg-white/95 border-2 border-[#C084FC] text-[#6B21A8] text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full shadow-md whitespace-nowrap max-w-[92%] truncate pointer-events-none">
+                🧙‍♀️ Phù Thủy Kẹo Tím xuất hiện!
+            </div>
+
+            <!-- LÂU ĐÀI HOÀNG GIA TIẾN LẠI GẦN DẦN TỪ 0/10 ĐẾN 10/10 Ở CUỐI ĐƯỜNG BÊN PHẢI -->
+            <div id="castleContainer"
+                class="absolute right-1 sm:right-4 bottom-[5px] sm:bottom-[7px] z-10 transition-all duration-700 origin-bottom-right pointer-events-none"
+                style="transform: translateY(-10px) scale(0.38); opacity: 0.56;">
+                <svg viewBox="0 -26 260 270" class="w-[106px] sm:w-[128px] h-auto drop-shadow-xl overflow-visible">
+                    <defs>
+                        <linearGradient id="castleWall" x1="0" y1="0" x2="0" y2="1">
+                            <stop id="castleWallStop1" offset="0%" stop-color="#FFF5F8"/>
+                            <stop id="castleWallStop2" offset="100%" stop-color="#FFD1DC"/>
+                        </linearGradient>
+                        <linearGradient id="castleRoof" x1="0" y1="0" x2="0" y2="1">
+                            <stop id="castleRoofStop1" offset="0%" stop-color="#FF8DA1"/>
+                            <stop id="castleRoofStop2" offset="100%" stop-color="#FF5C77"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="130" cy="125" r="112" fill="#FFF9C4" opacity="0.4"/>
+                    <rect class="castle-wall-stroke" x="30" y="95" width="46" height="145" rx="4" fill="url(#castleWall)" stroke="#FF8DA1" stroke-width="3"/>
+                    <polygon points="22,95 53,38 84,95" fill="url(#castleRoof)" stroke="#FFF" stroke-width="2.5"/>
+                    <rect class="castle-wall-stroke" x="184" y="95" width="46" height="145" rx="4" fill="url(#castleWall)" stroke="#FF8DA1" stroke-width="3"/>
+                    <polygon points="176,95 207,38 238,95" fill="url(#castleRoof)" stroke="#FFF" stroke-width="2.5"/>
+
+                    <rect class="castle-wall-stroke" x="92" y="52" width="76" height="188" fill="url(#castleWall)" stroke="#FF8DA1" stroke-width="3"/>
+                    <polygon points="82,55 130,2 178,55" fill="url(#castleRoof)" stroke="#FFF" stroke-width="3"/>
+
+                    <line x1="130" y1="2" x2="130" y2="-20" stroke="#D97706" stroke-width="3"/>
+                    <path d="M 130 -20 L 162 -12 L 130 -4 Z" fill="#FFD166" stroke="#FFF" stroke-width="1.5"/>
+                    <line x1="53" y1="38" x2="53" y2="18" stroke="#D97706" stroke-width="2.5"/>
+                    <path id="castleFlagLeft" d="M 53 18 L 76 24 L 53 30 Z" fill="#70D6FF"/>
+                    <line x1="207" y1="38" x2="207" y2="18" stroke="#D97706" stroke-width="2.5"/>
+                    <path id="castleFlagRight" d="M 207 18 L 230 24 L 207 30 Z" fill="#70D6FF"/>
+
+                    <rect id="castleMainBody" class="castle-wall-stroke" x="65" y="128" width="130" height="112" fill="#FFE4EC" stroke="#FF8DA1" stroke-width="3"/>
+                    <circle cx="130" cy="92" r="16" fill="#8CE0FF" stroke="#FFF" stroke-width="3"/>
+                    <rect x="44" y="125" width="18" height="28" rx="9" fill="#8CE0FF" stroke="#FFF" stroke-width="2.5"/>
+                    <rect x="198" y="125" width="18" height="28" rx="9" fill="#8CE0FF" stroke="#FFF" stroke-width="2.5"/>
+
+                    <path d="M 98 240 L 98 182 A 32 32 0 0 1 162 182 L 162 240 Z" fill="#FFF3B0" stroke="#FFB703" stroke-width="4"/>
+                    <path id="castleLeftDoor" d="M 98 240 L 98 184 A 30 30 0 0 1 114 160 L 114 240 Z" fill="#D97706" opacity="0.75"/>
+                    <path id="castleRightDoor" d="M 162 240 L 162 184 A 30 30 0 0 0 146 160 L 146 240 Z" fill="#D97706" opacity="0.75"/>
+                </svg>
+            </div>
+
+            <!-- Bong bóng lời thoại Hoàng Tử đón Công Chúa (tự căn vị trí không bị cắt trên màn hình nhỏ) -->
+            <div id="reunionBubble"
+                class="hidden absolute z-[36] bg-white/95 border-2 border-[#3B82F6] text-[#1D4ED8] text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full shadow-md whitespace-nowrap pointer-events-none"
+                style="left: 50%; top: 5px; transform: translateX(-50%);">
+                Công chúa về rồi! 💖
+            </div>
+
+            <!-- Lớp trái tim bay lên khi Hoàng Tử ôm Công Chúa -->
+            <div id="hugHeartsContainer" class="absolute inset-0 pointer-events-none z-[35]"></div>
+
+            <!-- Lớp tia phép thuật bay qua lại giữa Nhân vật & Phù Thủy -->
+            <div id="magicBeamLayer" class="absolute inset-0 pointer-events-none z-[33] overflow-hidden"></div>
+
+            <!-- Lớp hạt phép thuật lấp lánh -->
+            <div id="magicBurstLayer" class="absolute inset-0 pointer-events-none z-30"></div>
+        </section>
+
+        <!-- 3 & 4. KHU VỰC CÂU HỎI ĐẾM HÌNH & BÀN PHÍM THẺ SỐ / TẬP VIẾT -->
+        <div class="flex-1 min-h-0 flex flex-col">
+
+            <!-- ==================== BƯỚC 1: BÀI TẬP TƯƠNG TÁC ĐA DẠNG & BÀN PHÍM THÍCH ỨNG CẤP ĐỘ ==================== -->
+            <div id="countStepPanel" class="flex-1 min-h-0 flex flex-col gap-1.5">
+                <section id="exerciseCardSection" class="flex-1 min-h-0 bg-[#fff9fb] border-[3px] border-[#ff5c8a] rounded-3xl px-2.5 py-2 sm:px-4 sm:py-2.5 shadow-md flex flex-col justify-between gap-1.5">
+
+                    <!-- Thanh thông tin câu hỏi: Trạng thái giới hạn chọn sai + Nhãn dạng bài + Nút Loa -->
+                    <div id="exerciseTopBar" class="shrink-0 flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1 min-w-0 flex-wrap">
+                            <span id="exerciseTypeTag"
+                                class="bg-[#F0FDF4] border-2 border-[#86EFAC] text-[#15803D] rounded-xl px-2 py-0.5 text-[10px] sm:text-xs font-bold whitespace-nowrap shadow-sm">
+                                🎲 Trộn đều
+                            </span>
+                            <span id="encounterStatusTag"
+                                class="hidden bg-[#FAF5FF] border-2 border-[#C084FC] text-[#7E22CE] rounded-xl px-2 py-0.5 text-[10px] sm:text-xs font-bold whitespace-nowrap shadow-sm">
+                                🧙‍♀️ Phá khiên 1/2
+                            </span>
+                            <div id="mistakeStatusBadge"
+                                class="bg-[#fff0f5] border-2 border-[#ffc2d4] text-[#9e1f47] rounded-xl px-2 py-0.5 text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-sm transition-all">
+                                <span>🐾🐾🐾</span>
+                                <span>Cho sai: 3</span>
+                            </div>
+                            <span id="retryTurnTag"
+                                class="hidden bg-[#FFF7ED] border border-[#FB923C] text-[#C2410C] rounded-xl px-2 py-0.5 text-[10px] sm:text-xs font-bold whitespace-nowrap">
+                                🔁 Câu làm lại!
+                            </span>
+                        </div>
+
+                        <button type="button" id="speakQuestionBtn" onclick="speakCurrentQuestion()" title="Bấm để nghe đọc câu hỏi hiện tại"
+                            class="shrink-0 bg-[#fff0f5] hover:bg-[#ffe3ec] active:scale-95 border-2 border-[#ff85a8] text-[#c9184a] rounded-xl px-2 py-0.5 text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-sm transition">
+                            <span>🔊</span>
+                            <span>Nghe đề</span>
+                        </button>
+                    </div>
+
+                    <!-- Tiêu đề câu hỏi & Phản hồi khích lệ -->
+                    <div id="feedbackBanner"
+                        class="shrink-0 text-center text-xs sm:text-sm font-bold text-[#c9184a] bg-[#fff0f5] rounded-xl py-1 px-2 transition-all">
+                        <span id="speechText">Có bao nhiêu quả táo đỏ? 👆 Chạm từng hình để đếm nhé!</span>
+                    </div>
+
+                    <!-- Khu vực hiển thị linh hoạt cho cả 8 dạng bài đếm, tư duy & không gian -->
+                    <div id="exerciseStageArea" class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+                        <!-- Dựng động theo từng dạng bài bởi js/exercises.js -->
+                    </div>
+                </section>
+
+                <!-- 4A. Bàn phím thẻ số tự động thích ứng theo cấp độ (hiện ở các dạng bài chọn số) -->
+                <section id="numberCardsSection" class="shrink-0 bg-[#fff9fb] border-2 border-[#ffc2d4] rounded-3xl p-2 sm:p-2.5 shadow-md">
+                    <div id="numberCardsContainer" class="grid grid-cols-5 gap-2 sm:gap-3">
+                        <!-- Các thẻ số tạo bằng JS theo cấp độ -->
+                    </div>
+                </section>
+
+                <!-- 4B. Thanh công cụ hành động cho dạng bài Thêm cho đủ / Trồng hoa / Tô màu lá -->
+                <section id="customActionSection" class="hidden shrink-0 bg-[#fff9fb] border-2 border-[#ffc2d4] rounded-3xl p-2 sm:p-2.5 shadow-md">
+                </section>
+            </div>
+
+            <!-- ==================== BƯỚC 2: BẢNG BÉ TẬP VIẾT SỐ THEO CHỈ DẪN ==================== -->
+            <div id="traceStepPanel" class="hidden flex-1 min-h-0 flex flex-col gap-1.5">
+                <section id="traceCardSection" class="flex-1 min-h-0 bg-[#fff9fb] border-[3px] border-[#ff5c8a] rounded-3xl p-2.5 sm:p-3.5 shadow-md flex flex-col gap-1.5">
+                    <!-- Tiêu đề hướng dẫn viết số & tiến độ nét -->
+                    <div id="traceHeaderBar" class="shrink-0 flex items-center justify-between gap-2 bg-[#fff0f5] border border-[#ffc2d4] rounded-2xl px-3 py-1.5">
+                        <p id="tracePromptText" class="text-xs sm:text-sm font-bold text-[#c9184a] leading-snug">
+                            ✍️ Bé tô theo mũi tên để viết số 1 nhé!
+                        </p>
+                        <span id="strokeBadgeText"
+                            class="shrink-0 bg-white border-2 border-[#ff9ebb] text-[#7A2E4D] text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-xl shadow-sm">
+                            Nét 1 / 2
+                        </span>
+                    </div>
+
+                    <!-- Thân bảng tập viết: Dọc xếp chồng | Ngang chia 2 cột (Canvas trái + 3 nút phải) -->
+                    <div id="traceBodyLayout" class="flex-1 min-h-0 flex flex-col gap-1.5">
+                        <!-- Khung Vở Tập Viết Chữ Số Chuẩn Mầm Non -->
+                        <div id="tracingCanvasWrap"
+                            class="flex-1 min-h-0 w-full relative rounded-2xl bg-gradient-to-b from-[#FFFDF9] to-[#fff0f5] border-2 border-[#ffc2d4] shadow-inner flex items-center justify-center overflow-hidden">
+                            <canvas id="tracingCanvas" class="block"></canvas>
+                        </div>
+
+                        <!-- Ba nút phụ trợ rõ ràng: Xem mẫu, Chế độ chấm xanh (như sách Math K) & Viết lại -->
+                        <div id="traceActionBar" class="shrink-0 flex items-center justify-center gap-2 pt-0.5">
+                            <button type="button" onclick="replayTracingDemo()"
+                                class="trace-action-btn flex-1 max-w-[140px] py-2 px-2.5 rounded-2xl bg-[#EFF6FF] active:bg-[#DBEAFE] border-2 border-[#93C5FD] text-[#1D4ED8] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                                <span>👀</span>
+                                <span>Xem mẫu</span>
+                            </button>
+                            <button type="button" id="btnToggleDotMode" onclick="toggleTracingDotMode()"
+                                class="trace-action-btn flex-1 max-w-[155px] py-2 px-2.5 rounded-2xl bg-[#ECFDF5] active:bg-[#D1FAE5] border-2 border-[#6EE7B7] text-[#047857] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                                <span>🟢</span>
+                                <span>Tự viết chấm</span>
+                            </button>
+                            <button type="button" onclick="resetCurrentTracing()"
+                                class="trace-action-btn flex-1 max-w-[140px] py-2 px-2.5 rounded-2xl bg-[#FFF7ED] active:bg-[#FFEDD5] border-2 border-[#FDBA74] text-[#C2410C] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                                <span>🔄</span>
+                                <span>Viết lại</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ================= MÀN HÌNH CHỌN NHÂN VẬT NGAY KHI VÀO GAME ================= -->
+    <div id="characterModal" class="fixed inset-0 bg-[#3B1929]/55 backdrop-blur-sm z-[48] flex items-center justify-center p-2.5">
+        <div id="characterModalCard" class="bg-[#fff9fb] border-4 border-[#ff5c8a] rounded-[28px] max-w-md sm:max-w-xl w-full max-h-[94dvh] overflow-y-auto px-3 sm:px-5 pt-3.5 pb-4 shadow-2xl relative">
+            <div class="flex flex-col items-center text-center mb-3">
+                <div id="charModalCrownBadge" class="px-3.5 py-1 rounded-2xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-2 border-white shadow-sm flex items-center justify-center gap-1.5 text-base sm:text-lg mb-1">
+                    <span>👑</span>
+                    <span id="charModalBadgeHero">👸</span>
+                    <span id="charModalBadgePet">🐱</span>
+                </div>
+                <h1 id="charModalTitle" class="font-title text-2xl sm:text-3xl text-[#ff3b6b] leading-tight">
+                    Chọn Nhân Vật Của Bé!
+                </h1>
+                <p id="charModalSubtitle" class="text-[11px] sm:text-xs font-bold text-[#7A3E54] mt-0.5 leading-snug">
+                    Bé muốn đồng hành cùng cặp đôi nào trên đường tới Lâu Đài?
+                </p>
+            </div>
+
+            <!-- 2 thẻ chọn nhân vật trực quan to đẹp -->
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5 mb-3">
+                <button type="button" id="charCard_princess_cat" onclick="selectCharacterPair('princess_cat', true)"
+                    class="char-choice-card char-choice-pink char-card-active relative rounded-2xl p-2 sm:p-3 flex flex-col items-center text-center">
+                    <span id="charCheck_princess_cat"
+                        class="absolute top-1.5 right-1.5 bg-[#ff3b6b] text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm leading-none z-10">
+                        ✓ Đang chọn
+                    </span>
+                    <div id="charPreview_princess_cat" class="w-full h-[96px] sm:h-[132px] rounded-xl flex items-center justify-center overflow-hidden mb-1.5 bg-[#FFF0F6]">
+                        <!-- Dựng SVG minh họa bằng JS -->
+                    </div>
+                    <div class="font-bold text-xs sm:text-base text-[#c9184a] leading-snug">
+                        👸 Công Chúa &amp; Mèo Con 🐱
+                    </div>
+                    <div class="text-[10px] sm:text-xs text-[#8A5A70] font-semibold leading-snug mt-0.5">
+                        Hồng cổ tích • Meo~ 💗
+                    </div>
+                </button>
+
+                <button type="button" id="charCard_prince_dog" onclick="selectCharacterPair('prince_dog', true)"
+                    class="char-choice-card char-choice-prince relative rounded-2xl p-2 sm:p-3 flex flex-col items-center text-center">
+                    <span id="charCheck_prince_dog"
+                        class="hidden absolute top-1.5 right-1.5 bg-[#2563EB] text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm leading-none z-10">
+                        ✓ Đang chọn
+                    </span>
+                    <div id="charPreview_prince_dog" class="w-full h-[96px] sm:h-[132px] rounded-xl flex items-center justify-center overflow-hidden mb-1.5 bg-[#EFF6FF]">
+                        <!-- Dựng SVG minh họa bằng JS -->
+                    </div>
+                    <div class="font-bold text-xs sm:text-base text-[#1D4ED8] leading-snug">
+                        🤴 Hoàng Tử &amp; Chó Con 🐶
+                    </div>
+                    <div class="text-[10px] sm:text-xs text-[#33557A] font-semibold leading-snug mt-0.5">
+                        Xanh &amp; vàng hoàng gia • Gâu~ 💙
+                    </div>
+                </button>
+            </div>
+
+            <!-- Nút hành động khi mới vào game -->
+            <div id="charModalEntryActions" class="flex flex-col sm:flex-row gap-2">
+                <button type="button" id="btnCharQuickStart" onclick="startFromCharacterModal()"
+                    class="btn-candy-green flex-1 py-2.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-base flex items-center justify-center gap-1.5">
+                    <span id="btnCharQuickStartText">🏃‍♀️ Chơi ngay cùng Công Chúa &amp; Mèo!</span>
+                </button>
+                <button type="button" id="btnCharGoSettings" onclick="proceedFromCharacterToSettings()"
+                    class="char-secondary-btn py-2.5 px-3.5 rounded-2xl border-2 border-[#ff85a8] bg-white text-[#c9184a] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm active:scale-95 transition">
+                    <span>⚙️</span>
+                    <span>Cài đặt &amp; bài tập</span>
+                </button>
+            </div>
+
+            <!-- Nút hành động khi mở đổi nhân vật giữa chừng -->
+            <div id="charModalSwitchActions" class="hidden flex gap-2">
+                <button type="button" onclick="closeCharacterModal()"
+                    class="btn-candy-green flex-1 py-2.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-base flex items-center justify-center gap-1.5">
+                    <span>✓ Xác nhận &amp; Tiếp tục chơi!</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HỆ THỐNG CÀI ĐẶT & CẤP ĐỘ ĐẦY ĐỦ (MÀN HÌNH BẮT ĐẦU & MODAL ⚙️) ================= -->
+    <div id="startModal" class="hidden fixed inset-0 bg-[#3B1929]/55 backdrop-blur-sm z-[45] flex items-center justify-center p-2">
+        <div id="startModalCard" class="bg-[#fff9fb] border-4 border-[#ff5c8a] rounded-[26px] max-w-md sm:max-w-lg w-full max-h-[96dvh] overflow-y-auto px-3 sm:px-4 pt-2.5 pb-3 sm:pb-3.5 shadow-2xl relative">
+            <!-- Huy hiệu đôi nhân vật & tiêu đề game -->
+            <div class="flex items-center justify-center gap-2">
+                <div class="w-14 h-8 rounded-2xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-2 border-white shadow-sm flex items-center justify-center gap-0.5 text-sm px-2">
+                    <span id="startBadgeHero">👸</span><span id="startBadgeHeart">💗</span><span id="startBadgePet">🐱</span>
+                </div>
+                <h1 id="startModalTitle" class="font-title text-xl sm:text-2xl text-[#ff3b6b] leading-tight">
+                    Công Chúa Chạy Tới Lâu Đài
+                </h1>
+            </div>
+            <p class="text-center text-[10px] sm:text-xs text-[#7A3E54] font-semibold mt-0.5 mb-1.5 leading-snug">
+                Học đếm, tư duy logic, vị trí không gian & tập viết chữ số chuẩn nét!
+            </p>
+
+            <!-- Thanh đổi cặp nhân vật nhanh ngay trong Cài đặt -->
+            <div class="grid grid-cols-2 gap-1.5 mb-2">
+                <button type="button" id="startCharBtn_princess_cat" onclick="selectCharacterPair('princess_cat', true)"
+                    class="start-char-pill start-char-active-pink py-1 px-2 rounded-xl border-2 border-[#ff3b6b] bg-[#fff0f5] text-[#c9184a] font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-sm transition">
+                    <span>👸🐱</span>
+                    <span>Công Chúa &amp; Mèo</span>
+                </button>
+                <button type="button" id="startCharBtn_prince_dog" onclick="selectCharacterPair('prince_dog', true)"
+                    class="start-char-pill py-1 px-2 rounded-xl border-2 border-[#ffc2d4] bg-white text-[#5A1830] font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 transition">
+                    <span>🤴🐶</span>
+                    <span>Hoàng Tử &amp; Chó</span>
+                </button>
+            </div>
+
+            <!-- Khung cài đặt 2 cột trên Tablet Ngang -->
+            <div id="startModalGrid" class="flex flex-col gap-2">
+            <!-- Mục 1: Dạng bài tập (Chọn 1, chọn nhiều dạng tùy thích, hoặc trộn tất cả + công tắc 1 đáp án) -->
+            <div id="startModalColLeft" class="mb-0">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <p class="text-[11px] sm:text-xs font-bold text-[#5A1830]">
+                        1. Chọn dạng bài tập <span class="font-semibold text-[#8A5A70]">(chọn 1 hoặc nhiều)</span>:
+                    </p>
+                    <span id="selectedModesCountBadge"
+                        class="font-num shrink-0 bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full">
+                        8/8 dạng
+                    </span>
+                </div>
+
+                <!-- Hai nút điều khiển trên cùng: Trộn tất cả (8 dạng) & Công tắc Chế độ 1 đáp án -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-1.5">
+                    <button type="button" id="optExMode_mixed" onclick="selectAllExerciseModes()"
+                        class="mode-opt-active w-full px-2.5 py-1.5 rounded-xl border-2 border-[#ffc2d4] flex items-center justify-between gap-1.5 text-left transition">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-base sm:text-lg shrink-0">🎲</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-[#5A1830] leading-tight truncate">Trộn tất cả (8 dạng)</div>
+                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Hoặc chạm các ô dưới để tự chọn</div>
+                            </div>
+                        </div>
+                        <span id="mixedAllPill" class="shrink-0 bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">Đủ 8</span>
+                    </button>
+
+                    <button type="button" id="optSingleAnswerToggle" onclick="toggleSingleAnswerMode()"
+                        aria-pressed="false"
+                        class="bg-white hover:border-[#60A5FA] w-full px-2.5 py-1.5 rounded-xl border-2 border-[#ffc2d4] flex items-center justify-between gap-1.5 text-left transition">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-base sm:text-lg shrink-0">👀</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-[#5A1830] leading-tight truncate">Chế độ 1 đáp án</div>
+                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Xem mẫu &amp; viết cho dạng đã chọn</div>
+                            </div>
+                        </div>
+                        <span id="singleAnswerTogglePill" class="shrink-0 bg-[#F1F5F9] border border-[#CBD5E1] text-[#64748B] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">Tắt</span>
+                    </button>
+                </div>
+
+                <!-- Lưới 8 dạng bài (bật/tắt tự do để chọn 1 hoặc kết hợp nhiều dạng) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <button type="button" id="optExMode_classic" onclick="toggleExerciseMode('classic')"
+                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                        <span id="checkExMode_classic" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🍎 Đếm cơ bản</span>
+                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Đếm hình &amp; chọn số</span>
+                    </button>
+
+                    <button type="button" id="optExMode_ten_frame_count" onclick="toggleExerciseMode('ten_frame_count')"
+                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                        <span id="checkExMode_ten_frame_count" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🟩 Khung 10 ô</span>
+                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Đếm trên lưới 2×5</span>
+                    </button>
+
+                    <button type="button" id="optExMode_ten_frame_make" onclick="toggleExerciseMode('ten_frame_make')"
+                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                        <span id="checkExMode_ten_frame_make" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🥕 Thêm cho đủ</span>
+                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Thêm đủ vào khung 10</span>
+                    </button>
+
+                    <button type="button" id="optExMode_make_quantity" onclick="toggleExerciseMode('make_quantity')"
+                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                        <span id="checkExMode_make_quantity" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🎨 Tạo &amp; Tô số</span>
+                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Trồng hoa, tô màu lá</span>
+                    </button>
+
+                    <button type="button" id="optExMode_scene_count" onclick="toggleExerciseMode('scene_count')"
+                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                        <span id="checkExMode_scene_count" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🏡 Đếm tranh</span>
+                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Nhà, đồi, vằn cá...</span>
+                    </button>
+
+                    <button type="button" id="optExMode_compare_more_less" onclick="toggleExerciseMode('compare_more_less')"
+                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                        <span id="checkExMode_compare_more_less" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">⚖️ Nhiều – Ít</span>
+                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">So sánh dây cờ, bánh</span>
+                    </button>
+
+                    <button type="button" id="optExMode_order_sequence" onclick="toggleExerciseMode('order_sequence')"
+                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                        <span id="checkExMode_order_sequence" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🐣 Thứ tự &amp; Xe</span>
+                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Trình tự 1-2-3 &amp; đồi xe</span>
+                    </button>
+
+                    <button type="button" id="optExMode_position_spatial" onclick="toggleExerciseMode('position_spatial')"
+                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                        <span id="checkExMode_position_spatial" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🧭 Không gian</span>
+                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Trên/dưới &amp; qua cầu số</span>
+                    </button>
+                </div>
+
+                <!-- Mô tả chi tiết dạng bài đang chọn -->
+                <div id="exerciseModeDesc"
+                    class="mt-1.5 bg-[#F0FDF4] border border-[#86EFAC] rounded-xl px-2.5 py-1 text-[10px] sm:text-xs text-[#166534] leading-snug text-center font-semibold">
+                    🎲 Trộn xen kẽ: Đổi mới liên tục qua đủ 8 dạng bài (Khung 10 ô, Thêm cho đủ, Tô màu, Tìm trong tranh, So sánh, Thứ tự &amp; Vị trí)!
+                </div>
+            </div>
+
+            <div id="startModalColRight" class="flex flex-col gap-2">
+            <!-- Mục 2: Phạm vi chữ số (3 mức nhanh 1–5, 5–10, 1–10 + Tùy chọn khoảng liên tiếp) -->
+            <div class="mb-0">
+                <p class="text-[11px] sm:text-xs font-bold text-[#5A1830] mb-1">
+                    2. Phạm vi chữ số (Level số):
+                </p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <button type="button" id="optLevel_1-5" onclick="selectLevelMode('1-5')"
+                        class="level-opt-active py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#c9184a]">🌟 1 – 5</span>
+                        <span class="text-[10px] text-[#8A5A70] font-semibold">5 số</span>
+                    </button>
+
+                    <button type="button" id="optLevel_5-10" onclick="selectLevelMode('5-10')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">🌈 5 – 10</span>
+                        <span class="text-[10px] text-[#8A5A70] font-semibold">6 số</span>
+                    </button>
+
+                    <button type="button" id="optLevel_1-10" onclick="selectLevelMode('1-10')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">👑 1 – 10</span>
+                        <span class="text-[10px] text-[#8A5A70] font-semibold">10 số</span>
+                    </button>
+
+                    <button type="button" id="optLevel_custom" onclick="selectLevelMode('custom')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span id="customLevelBtnRange" class="font-num text-xs sm:text-sm text-[#5A1830]">🎯 Tùy chọn</span>
+                        <span id="customLevelBtnSub" class="text-[10px] text-[#8A5A70] font-semibold">1–3 (3 số)</span>
+                    </button>
+                </div>
+
+                <!-- Khung chọn khoảng số liên tiếp (hiện khi chọn 🎯 Tùy chọn) -->
+                <div id="customRangePanel" class="hidden mt-1.5 bg-[#fff0f5] border-2 border-[#ff85a8] rounded-2xl px-2.5 py-2 flex flex-col gap-1.5 shadow-sm">
+                    <div class="flex items-center justify-center gap-2 flex-wrap">
+                        <label for="customRangeStartSelect" class="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#5A1830]">
+                            <span>Từ số:</span>
+                            <select id="customRangeStartSelect" onchange="updateCustomRangeStart(this.value)"
+                                class="font-num bg-white border-2 border-[#ff85a8] text-[#c9184a] text-sm rounded-xl px-2 py-0.5 min-w-[54px] text-center focus:outline-none focus:border-[#ff3b6b]">
+                                <option value="1" selected>1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                            </select>
+                        </label>
+                        <span class="text-xs font-bold text-[#ff3b6b]" aria-hidden="true">➔</span>
+                        <label for="customRangeEndSelect" class="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#5A1830]">
+                            <span>Đến số:</span>
+                            <select id="customRangeEndSelect" onchange="updateCustomRangeEnd(this.value)"
+                                class="font-num bg-white border-2 border-[#ff85a8] text-[#c9184a] text-sm rounded-xl px-2 py-0.5 min-w-[54px] text-center focus:outline-none focus:border-[#ff3b6b]">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3" selected>3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                            </select>
+                        </label>
+                    </div>
+                    <!-- Dải xem trước trực quan 1–10 -->
+                    <div id="customRangePreviewStrip" class="grid grid-cols-10 gap-1" aria-label="Các số trong khoảng đã chọn"></div>
+                    <p id="customRangeSummaryText" class="text-[10px] sm:text-[11px] font-bold text-[#9e1f47] text-center leading-tight">
+                        🎯 Luyện 3 số: 1, 2, 3 • Chọn 1 số (Từ = Đến) để luyện riêng 1 số!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Mục 3: Số câu hỏi tới Lâu Đài (Chọn nhanh + Tinh chỉnh 1–30 câu) -->
+            <div class="mb-0">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <p class="text-[11px] sm:text-xs font-bold text-[#5A1830]">
+                        3. Số câu hỏi tới Lâu Đài:
+                    </p>
+                    <span id="questionCountLiveBadge"
+                        class="font-num bg-[#FFF0F6] border border-[#ff85a8] text-[#c9184a] text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full">
+                        🏰 5 câu
+                    </span>
+                </div>
+                <div class="bg-white/90 border-2 border-[#ffc2d4] rounded-2xl p-1.5 flex flex-col gap-1.5">
+                    <div class="grid grid-cols-6 gap-1">
+                        <button type="button" id="optQCount_auto" onclick="selectQuestionCountPreset('auto')"
+                            class="qcount-opt-active py-1 px-1 rounded-xl border-2 border-[#ffc2d4] font-bold text-[10px] sm:text-[11px] text-[#5A1830] leading-tight transition">
+                            Theo cấp
+                        </button>
+                        <button type="button" id="optQCount_3" onclick="selectQuestionCountPreset(3)"
+                            class="bg-white hover:border-[#ff85a8] py-1 px-1 rounded-xl border-2 border-[#ffc2d4] font-num text-xs sm:text-sm text-[#5A1830] leading-tight transition">
+                            3
+                        </button>
+                        <button type="button" id="optQCount_5" onclick="selectQuestionCountPreset(5)"
+                            class="bg-white hover:border-[#ff85a8] py-1 px-1 rounded-xl border-2 border-[#ffc2d4] font-num text-xs sm:text-sm text-[#5A1830] leading-tight transition">
+                            5
+                        </button>
+                        <button type="button" id="optQCount_10" onclick="selectQuestionCountPreset(10)"
+                            class="bg-white hover:border-[#ff85a8] py-1 px-1 rounded-xl border-2 border-[#ffc2d4] font-num text-xs sm:text-sm text-[#5A1830] leading-tight transition">
+                            10
+                        </button>
+                        <button type="button" id="optQCount_15" onclick="selectQuestionCountPreset(15)"
+                            class="bg-white hover:border-[#ff85a8] py-1 px-1 rounded-xl border-2 border-[#ffc2d4] font-num text-xs sm:text-sm text-[#5A1830] leading-tight transition">
+                            15
+                        </button>
+                        <button type="button" id="optQCount_20" onclick="selectQuestionCountPreset(20)"
+                            class="bg-white hover:border-[#ff85a8] py-1 px-1 rounded-xl border-2 border-[#ffc2d4] font-num text-xs sm:text-sm text-[#5A1830] leading-tight transition">
+                            20
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 bg-[#fff0f5] border border-[#ffc2d4] rounded-xl px-2 py-1 flex-wrap">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] sm:text-xs font-bold text-[#6D2E46]">Tinh chỉnh:</span>
+                            <button type="button" id="btnQCountMinus" onclick="stepPendingQuestionCount(-1)" aria-label="Giảm 1 câu"
+                                class="w-7 h-7 rounded-xl bg-white active:bg-[#ffe3ec] border-2 border-[#ff85a8] text-[#c9184a] font-num text-base leading-none flex items-center justify-center shadow-sm transition">
+                                −
+                            </button>
+                            <input type="number" id="customQuestionCountInput" min="1" max="30" value="5" inputmode="numeric"
+                                onchange="updateCustomQuestionCountInput(this.value)"
+                                class="qcount-input font-num w-12 h-7 rounded-xl bg-white border-2 border-[#ff85a8] text-[#c9184a] text-sm text-center focus:outline-none focus:border-[#ff3b6b]">
+                            <button type="button" id="btnQCountPlus" onclick="stepPendingQuestionCount(1)" aria-label="Tăng 1 câu"
+                                class="w-7 h-7 rounded-xl bg-white active:bg-[#ffe3ec] border-2 border-[#ff85a8] text-[#c9184a] font-num text-base leading-none flex items-center justify-center shadow-sm transition">
+                                +
+                            </button>
+                            <span class="text-[10px] sm:text-xs font-bold text-[#6D2E46]">câu</span>
+                        </div>
+                        <span id="questionCountHintText" class="text-[10px] font-semibold text-[#8A5A70] leading-tight">
+                            Mặc định đủ các số của cấp
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mục 4: Cấp độ khó — Giới hạn chọn sai (Lưới 2x2 trên điện thoại, 4 cột trên màn rộng) -->
+            <div class="mb-0">
+                <p class="text-[11px] sm:text-xs font-bold text-[#5A1830] mb-1">
+                    4. Cấp độ khó — Chế độ thử thách:
+                </p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <button type="button" id="optDiff_easy" onclick="selectDifficultyMode('easy')"
+                        class="diff-opt-active py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="text-sm sm:text-base leading-none">🌱 <b class="text-xs sm:text-sm text-[#5A1830]">Dễ</b></span>
+                        <span class="text-[10px] font-bold text-[#9e1f47] mt-0.5 leading-tight">Cho sai 3 lần</span>
+                    </button>
+
+                    <button type="button" id="optDiff_medium" onclick="selectDifficultyMode('medium')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="text-sm sm:text-base leading-none">⭐ <b class="text-xs sm:text-sm text-[#5A1830]">Vừa</b></span>
+                        <span class="text-[10px] font-bold text-[#8A5A70] mt-0.5 leading-tight">Cho sai 1 lần</span>
+                    </button>
+
+                    <button type="button" id="optDiff_hard" onclick="selectDifficultyMode('hard')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="text-sm sm:text-base leading-none">🔥 <b class="text-xs sm:text-sm text-[#5A1830]">Khó</b></span>
+                        <span class="text-[10px] font-bold text-[#8A5A70] mt-0.5 leading-tight">Không được sai</span>
+                    </button>
+
+                    <button type="button" id="optDiff_perfect" onclick="selectDifficultyMode('perfect')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="text-sm sm:text-base leading-none">💎 <b class="text-xs sm:text-sm text-[#5A1830]">Hoàn hảo</b></span>
+                        <span class="text-[10px] font-bold text-[#1D4ED8] mt-0.5 leading-tight">Đúng hết cả vòng</span>
+                    </button>
+                </div>
+
+                <!-- Dòng chú thích động giải thích rõ luật của độ khó đang chọn -->
+                <div id="difficultyRuleDesc"
+                    class="mt-1 bg-[#fff0f5] border border-[#ffc2d4] rounded-xl px-2.5 py-1 text-[10px] sm:text-xs text-[#6D2E46] leading-snug text-center font-semibold">
+                    🌱 Dễ: Được chọn sai tối đa 3 lần mỗi câu. Sai quá 3 lần mới làm lại ở cuối đường.
+                </div>
+            </div>
+
+            <!-- Mục 5: Thứ tự thử thách (2 nút ngang gọn) -->
+            <div class="mb-0">
+                <p class="text-[11px] sm:text-xs font-bold text-[#5A1830] mb-1">
+                    5. Thứ tự chữ số:
+                </p>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" id="optOrderRandom" onclick="selectOrderMode('random')"
+                        class="py-1.5 px-2 rounded-xl border-2 border-[#ff3b6b] bg-[#fff0f5] text-[#5A1830] font-bold text-xs flex items-center justify-center gap-1 shadow-sm transition">
+                        <span>🎲</span>
+                        <span>Ngẫu nhiên</span>
+                    </button>
+
+                    <button type="button" id="optOrderSeq" onclick="selectOrderMode('sequential')"
+                        class="py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] bg-white text-[#5A1830] font-bold text-xs flex items-center justify-center gap-1 transition">
+                        <span>🔢</span>
+                        <span>Lần lượt tăng dần</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mục 6: Chế độ Phiêu lưu (Vật cản hoạt ảnh & Phù Thủy bất ngờ) -->
+            <div class="mb-0">
+                <p class="text-[11px] sm:text-xs font-bold text-[#5A1830] mb-1">
+                    6. Đường hành trình cổ tích:
+                </p>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" id="optAdventureOn" onclick="selectAdventureEncounters(true)"
+                        class="adventure-opt-active py-1.5 px-2 rounded-xl border-2 border-[#A855F7] bg-[#FAF5FF] text-[#6B21A8] font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-sm transition">
+                        <span>🧙‍♀️</span>
+                        <span>Vật cản &amp; Phù Thủy</span>
+                    </button>
+
+                    <button type="button" id="optAdventureOff" onclick="selectAdventureEncounters(false)"
+                        class="py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] bg-white text-[#5A1830] font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 transition">
+                        <span>🌸</span>
+                        <span>Chạy thẳng êm ái</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mục 7: Giọng đọc tiếng Việt & Tự động đọc đề bài -->
+            <div class="mb-0.5">
+                <p class="text-[11px] sm:text-xs font-bold text-[#5A1830] mb-1">
+                    7. Giọng đọc tiếng Việt:
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <button type="button" id="optVoiceEnabledToggle" onclick="toggleVoiceEnabledSetting()"
+                        aria-pressed="true"
+                        class="mode-opt-active w-full px-2.5 py-1.5 rounded-xl border-2 border-[#ffc2d4] flex items-center justify-between gap-1.5 text-left transition">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span id="voiceEnabledIcon" class="text-base sm:text-lg shrink-0">🗣️</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-[#5A1830] leading-tight truncate">Giọng đọc tiếng Việt</div>
+                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Đọc khen, gợi ý &amp; sự kiện</div>
+                            </div>
+                        </div>
+                        <span id="voiceEnabledPill" class="shrink-0 bg-[#10B981] border border-[#059669] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-lg">✓ Bật</span>
+                    </button>
+
+                    <button type="button" id="optAutoReadQuestionToggle" onclick="toggleAutoReadQuestionSetting()"
+                        aria-pressed="true"
+                        class="single-mode-active w-full px-2.5 py-1.5 rounded-xl border-2 border-[#60A5FA] flex items-center justify-between gap-1.5 text-left transition">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span id="autoReadQuestionIcon" class="text-base sm:text-lg shrink-0">📢</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-[#5A1830] leading-tight truncate">Tự động đọc đề bài</div>
+                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Đọc ngay khi sang câu mới</div>
+                            </div>
+                        </div>
+                        <span id="autoReadQuestionPill" class="shrink-0 bg-[#2563EB] border border-[#1D4ED8] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-lg">✓ Bật</span>
+                    </button>
+                </div>
+
+                <div id="voiceSettingDesc"
+                    class="mt-1 bg-[#F0FDF4] border border-[#86EFAC] rounded-xl px-2.5 py-1 text-[10px] sm:text-xs text-[#166534] leading-snug text-center font-semibold">
+                    🔊 Mở giọng đọc &amp; tự động đọc câu hỏi mỗi khi sang câu mới (vẫn có nút 🔊 Nghe đề để nghe lại).
+                </div>
+            </div>
+            </div>
+            </div>
+
+            <!-- Nút hành động chính to đẹp nổi bật -->
+            <div class="flex gap-2 mt-2.5">
+                <button id="btnCancelSettings" onclick="closeStartModal()"
+                    class="hidden px-3 py-2 rounded-2xl border-2 border-[#ffc2d4] bg-white text-[#8A5A70] font-bold text-xs sm:text-sm active:bg-[#fff0f5] transition">
+                    Đóng
+                </button>
+                <button onclick="confirmAndStartJourney()"
+                    class="btn-candy-green flex-1 py-2 px-3 rounded-2xl text-white font-bold text-xs sm:text-base flex items-center justify-center gap-1.5">
+                    <span id="startJourneyBtnText">🏃‍♀️ Bắt đầu hành trình kì diệu!</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= BẢNG CHỌN PHƯƠNG TIỆN SAU KHI TẬP VIẾT XONG ================= -->
+    <div id="vehiclePickerModal" class="hidden fixed inset-0 bg-[#3B1929]/55 backdrop-blur-sm z-40 flex items-center justify-center p-2.5">
+        <div id="vehiclePickerCard" class="bg-[#fff9fb] border-4 border-[#FFD166] rounded-[28px] max-w-md sm:max-w-xl w-full max-h-[94dvh] overflow-y-auto px-3 sm:px-5 pt-3.5 pb-4 shadow-2xl relative">
+            <div class="flex flex-col items-center text-center mb-2.5">
+                <div class="px-3 py-1 rounded-2xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-2 border-white shadow-sm flex items-center justify-center gap-1 text-base sm:text-lg mb-1">
+                    <span id="vehiclePickerHeroEmoji">👸</span><span>✨</span><span id="vehiclePickerPetEmoji">🐱</span>
+                </div>
+                <h2 id="vehiclePickerTitle" class="font-title text-2xl sm:text-3xl text-[#ff3b6b] leading-tight">
+                    Chọn xe đi tiếp nào!
+                </h2>
+                <p id="vehiclePickerSubtitle" class="text-[11px] sm:text-xs font-bold text-[#7A3E54] mt-0.5 leading-snug">
+                    Bé viết giỏi quá! Chạm chọn phương tiện để Công Chúa &amp; Mèo Con cùng đi nhé! 🌟
+                </p>
+            </div>
+
+            <!-- Lưới 6 phương tiện đi chung (Chạy bộ + 5 loại xe cổ tích) -->
+            <div id="vehiclePickerGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                <!-- Dựng động bằng JS từ VEHICLE_CONFIGS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= BẢNG CHỌN ĐỒ UỐNG CHO CÔNG CHÚA / HOÀNG TỬ (XEN KẼ CÙNG CHỌN XE) ================= -->
+    <div id="drinkPickerModal" class="hidden fixed inset-0 bg-[#3B1929]/55 backdrop-blur-sm z-40 flex items-center justify-center p-2.5">
+        <div id="drinkPickerCard" class="bg-[#fff9fb] border-4 border-[#FFD166] rounded-[28px] max-w-md sm:max-w-2xl w-full max-h-[94dvh] overflow-y-auto px-3 sm:px-5 pt-3.5 pb-4 shadow-2xl relative">
+            <div class="flex flex-col items-center text-center mb-2.5">
+                <div class="px-3 py-1 rounded-2xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-2 border-white shadow-sm flex items-center justify-center gap-1 text-base sm:text-lg mb-1">
+                    <span id="drinkPickerHeroEmoji">👸</span><span>🧋</span><span id="drinkPickerPetEmoji">🐱</span>
+                </div>
+                <h2 id="drinkPickerTitle" class="font-title text-2xl sm:text-3xl text-[#ff3b6b] leading-tight">
+                    Chọn đồ uống cho Công Chúa nào!
+                </h2>
+                <p id="drinkPickerSubtitle" class="text-[11px] sm:text-xs font-bold text-[#7A3E54] mt-0.5 leading-snug">
+                    Bé viết giỏi quá! Chạm chọn 1 món đồ uống thật ngon cho Công Chúa nhé! ✨
+                </p>
+            </div>
+
+            <!-- Lưới 7 món đồ uống căn giữa cân đối trên điện thoại & máy tính bảng -->
+            <div id="drinkPickerGrid" class="drink-picker-grid">
+                <!-- Dựng động bằng JS từ DRINK_CONFIGS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MÀN HÌNH CHIẾN THẮNG TẠI LÂU ĐÀI HOÀNG GIA ================= -->
+    <div id="victoryModal" class="hidden fixed inset-0 bg-[#3B1929]/55 backdrop-blur-sm z-40 flex items-center justify-center p-2.5">
+        <div id="victoryModalCard" class="bg-[#fff9fb] border-4 border-[#FFD166] rounded-[28px] max-w-sm sm:max-w-md w-full p-4 sm:p-5 text-center shadow-2xl relative">
+            <div class="w-fit min-w-[136px] h-14 px-4 py-1 mx-auto -mt-10 rounded-3xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-4 border-white shadow-lg flex items-center justify-center gap-1.5 text-2xl">
+                <span id="victoryTopHeroEmoji">👸</span>
+                <span class="text-xl">💖</span>
+                <span id="victoryTopGreeterEmoji">🤴</span>
+                <span id="victoryTopPetEmoji">🐱</span>
+            </div>
+
+            <h2 id="victoryTitleHeading" class="font-title text-3xl sm:text-4xl text-[#ff3b6b] mt-1.5">
+                Tới Lâu Đài Rồi!
+            </h2>
+            <div id="victoryQuoteBadge" class="inline-flex items-center gap-1 bg-[#EFF6FF] border-2 border-[#93C5FD] text-[#1D4ED8] text-[11px] sm:text-xs font-bold px-3 py-0.5 rounded-full shadow-sm mt-1">
+                <span id="victoryQuoteEmoji">🤴</span>
+                <span id="victoryQuoteText">“Công chúa về rồi!”</span>
+                <span>💖</span>
+            </div>
+            <p id="victoryDescText" class="text-xs sm:text-sm font-bold text-[#6D2E46] mt-1.5 leading-relaxed">
+                Hoàng Tử đã chạy ra ôm Công Chúa thật chặt! Hoan hô bé đã đếm tỉ mỉ và viết chữ số thật đẹp để đưa Công Chúa & Mèo Con về Lâu Đài! 💖🎉
+            </p>
+
+            <!-- Huy hiệu tổng kết Cấp độ số & Độ khó vừa chinh phục -->
+            <div class="my-2.5 bg-gradient-to-r from-[#fff0f5] via-[#FFF9DB] to-[#EFF6FF] border-2 border-[#FFD166] rounded-2xl p-2.5 flex flex-col items-center gap-1">
+                <div id="victoryIconsBanner" class="text-xl sm:text-2xl tracking-widest">🌟👸💖🤴🐱🌟</div>
+                <div id="victoryModeSummary"
+                    class="bg-white/90 border border-[#ff9ebb] text-[#c9184a] font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full shadow-sm">
+                    Cấp 1–5 • Độ khó: 🌱 Cho sai 3 lần
+                </div>
+                <div id="victoryAdventureStats"
+                    class="hidden bg-[#FAF5FF] border border-[#C084FC] text-[#6B21A8] font-bold text-[11px] sm:text-xs px-3 py-0.5 rounded-full shadow-sm">
+                    🧙‍♀️ Đánh bại 1 Phù Thủy • 🌊 Vượt 2 Vật Cản
+                </div>
+                <div id="finalStarsText" class="font-num text-base sm:text-xl text-[#B45309]">15 Sao Vàng</div>
+                <div id="victoryHonorText" class="text-[11px] sm:text-xs font-bold text-[#9e1f47]">Danh hiệu: Vương Miện Hoàng Gia Trọn Vẹn</div>
+            </div>
+
+            <!-- Các nút chuyển tiếp thông minh -->
+            <div class="flex flex-col gap-2 mb-2">
+                <button id="btnHigherDiffVictory" onclick="triggerHigherDifficultyFromVictory()"
+                    class="btn-candy-strawberry w-full py-2.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                    <span>🔥 Thử sức Độ khó cao hơn!</span>
+                </button>
+
+                <button id="btnNextLevelVictory" onclick="triggerNextLevelFromVictory()"
+                    class="btn-candy-green w-full py-2.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                    <span>🌈 Chơi tiếp Cấp 5 – 10!</span>
+                </button>
+            </div>
+
+            <!-- Hàng nút Chơi lại, Đổi nhân vật & Đổi chế độ -->
+            <div class="grid grid-cols-3 gap-1.5">
+                <button id="btnVictoryReplay" onclick="startNewJourney()"
+                    class="bg-[#fff0f5] active:bg-[#ffe3ec] border-2 border-[#ff5c8a] text-[#c9184a] py-2.5 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                    <span>🔄 Chơi lại</span>
+                </button>
+                <button id="btnVictorySwitchChar" onclick="openCharacterModalFromVictory()"
+                    class="bg-white active:bg-[#EFF6FF] border-2 border-[#FFD166] text-[#B45309] py-2.5 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                    <span>🎭 Nhân vật</span>
+                </button>
+                <button id="btnVictorySettings" onclick="openStartModal(false)"
+                    class="bg-white active:bg-[#fff0f5] border-2 border-[#ff85a8] text-[#6D2E46] py-2.5 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                    <span>⚙️ Chế độ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mã nguồn trò chơi tách mô-đun gọn gàng, tải song song không chặn hiển thị -->
+    <script src="./js/data.js" defer></script>
+    <script src="./js/audio.js" defer></script>
+    <script src="./js/tracing.js" defer></script>
+    <script src="./js/exercises.js" defer></script>
+    <script src="./js/game.js" defer></script>
+</body>
+</html>

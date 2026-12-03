@@ -1,0 +1,19 @@
+{
+  "name": "Công Chúa Chạy Tới Lâu Đài",
+  "short_name": "Bé Đếm Số",
+  "description": "Trò chơi học đếm hình và tập viết số từ 1 đến 10 cùng Công Chúa và Mèo Con.",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffe3ec",
+  "theme_color": "#ff5c8a",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
