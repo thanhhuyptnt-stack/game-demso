@@ -1122,8 +1122,11 @@
                     </button>
                 </div>
 
-                <!-- Khung chọn khoảng số liên tiếp (hiện khi chọn 🎯 Tùy chọn) -->
+                <!-- Khung chọn khoảng số liên tiếp hoặc tích chọn từng số rời rạc (hiện khi chọn 🎯 Tùy chọn) -->
                 <div id="customRangePanel" class="hidden mt-1.5 bg-[#fff0f5] border-2 border-[#ff85a8] rounded-2xl px-2.5 py-2 flex flex-col gap-1.5 shadow-sm">
+                    <div id="setupFocusBanner"
+                        class="hidden bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] rounded-xl px-2.5 py-1.5 text-[10px] sm:text-[11px] font-bold text-center leading-snug">
+                    </div>
                     <div class="flex items-center justify-center gap-2 flex-wrap">
                         <label for="customRangeStartSelect" class="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#5A1830]">
                             <span>Từ số:</span>
@@ -1159,10 +1162,13 @@
                             </select>
                         </label>
                     </div>
-                    <!-- Dải xem trước trực quan 1–10 -->
-                    <div id="customRangePreviewStrip" class="grid grid-cols-10 gap-1" aria-label="Các số trong khoảng đã chọn"></div>
+                    <!-- Dải chọn trực tiếp từng chữ số 1–10 (bật/tắt tự do để luyện các số rời rạc) -->
+                    <p class="text-[10px] font-semibold text-[#8A5A70] text-center leading-tight">
+                        Chạm từng số bên dưới để bật/tắt tự do (VD: chọn riêng 3, 7, 9):
+                    </p>
+                    <div id="customRangePreviewStrip" class="grid grid-cols-10 gap-1" role="group" aria-label="Chọn từng chữ số từ 1 đến 10"></div>
                     <p id="customRangeSummaryText" class="text-[10px] sm:text-[11px] font-bold text-[#9e1f47] text-center leading-tight">
-                        🎯 Luyện 3 số: 1, 2, 3 • Chọn 1 số (Từ = Đến) để luyện riêng 1 số!
+                        🎯 Luyện 3 số: 1, 2, 3 • Chạm các số ở trên để bật/tắt tùy ý!
                     </p>
                 </div>
             </div>
@@ -1408,15 +1414,15 @@
 
     <!-- ================= MÀN HÌNH CHIẾN THẮNG TẠI LÂU ĐÀI HOÀNG GIA ================= -->
     <div id="victoryModal" class="hidden fixed inset-0 bg-[#3B1929]/55 backdrop-blur-sm z-40 flex items-center justify-center p-2.5">
-        <div id="victoryModalCard" class="bg-[#fff9fb] border-4 border-[#FFD166] rounded-[28px] max-w-sm sm:max-w-md w-full p-4 sm:p-5 text-center shadow-2xl relative">
-            <div class="w-fit min-w-[136px] h-14 px-4 py-1 mx-auto -mt-10 rounded-3xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-4 border-white shadow-lg flex items-center justify-center gap-1.5 text-2xl">
+        <div id="victoryModalCard" class="bg-[#fff9fb] border-4 border-[#FFD166] rounded-[28px] max-w-sm sm:max-w-lg w-full overflow-y-auto px-3.5 sm:px-5 pt-3.5 pb-4 text-center shadow-2xl relative">
+            <div class="w-fit min-w-[130px] h-11 px-3.5 py-1 mx-auto rounded-2xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-2 border-white shadow-md flex items-center justify-center gap-1.5 text-xl">
                 <span id="victoryTopHeroEmoji">👸</span>
-                <span class="text-xl">💖</span>
+                <span class="text-lg">💖</span>
                 <span id="victoryTopGreeterEmoji">🤴</span>
                 <span id="victoryTopPetEmoji">🐱</span>
             </div>
 
-            <h2 id="victoryTitleHeading" class="font-title text-3xl sm:text-4xl text-[#ff3b6b] mt-1.5">
+            <h2 id="victoryTitleHeading" class="font-title text-2xl sm:text-3xl text-[#ff3b6b] mt-1">
                 Tới Lâu Đài Rồi!
             </h2>
             <div id="victoryQuoteBadge" class="inline-flex items-center gap-1 bg-[#EFF6FF] border-2 border-[#93C5FD] text-[#1D4ED8] text-[11px] sm:text-xs font-bold px-3 py-0.5 rounded-full shadow-sm mt-1">
@@ -1424,34 +1430,40 @@
                 <span id="victoryQuoteText">“Công chúa về rồi!”</span>
                 <span>💖</span>
             </div>
-            <p id="victoryDescText" class="text-xs sm:text-sm font-bold text-[#6D2E46] mt-1.5 leading-relaxed">
+            <p id="victoryDescText" class="text-[11px] sm:text-xs font-bold text-[#6D2E46] mt-1.5 leading-snug">
                 Hoàng Tử đã chạy ra ôm Công Chúa thật chặt! Hoan hô bé đã đếm tỉ mỉ và viết chữ số thật đẹp để đưa Công Chúa & Mèo Con về Lâu Đài! 💖🎉
             </p>
 
             <!-- Huy hiệu tổng kết Cấp độ số & Độ khó vừa chinh phục -->
-            <div class="my-2.5 bg-gradient-to-r from-[#fff0f5] via-[#FFF9DB] to-[#EFF6FF] border-2 border-[#FFD166] rounded-2xl p-2.5 flex flex-col items-center gap-1">
-                <div id="victoryIconsBanner" class="text-xl sm:text-2xl tracking-widest">🌟👸💖🤴🐱🌟</div>
+            <div class="my-2 bg-gradient-to-r from-[#fff0f5] via-[#FFF9DB] to-[#EFF6FF] border-2 border-[#FFD166] rounded-2xl p-2 flex flex-col items-center gap-0.5">
+                <div id="victoryIconsBanner" class="text-lg sm:text-xl tracking-widest">🌟👸💖🤴🐱🌟</div>
                 <div id="victoryModeSummary"
-                    class="bg-white/90 border border-[#ff9ebb] text-[#c9184a] font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full shadow-sm">
+                    class="bg-white/90 border border-[#ff9ebb] text-[#c9184a] font-bold text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full shadow-sm">
                     Cấp 1–5 • Độ khó: 🌱 Cho sai 3 lần
                 </div>
                 <div id="victoryAdventureStats"
-                    class="hidden bg-[#FAF5FF] border border-[#C084FC] text-[#6B21A8] font-bold text-[11px] sm:text-xs px-3 py-0.5 rounded-full shadow-sm">
+                    class="hidden bg-[#FAF5FF] border border-[#C084FC] text-[#6B21A8] font-bold text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full shadow-sm">
                     🧙‍♀️ Đánh bại 1 Phù Thủy • 🌊 Vượt 2 Vật Cản
                 </div>
-                <div id="finalStarsText" class="font-num text-base sm:text-xl text-[#B45309]">15 Sao Vàng</div>
-                <div id="victoryHonorText" class="text-[11px] sm:text-xs font-bold text-[#9e1f47]">Danh hiệu: Vương Miện Hoàng Gia Trọn Vẹn</div>
+                <div class="flex items-center justify-center gap-2 flex-wrap mt-0.5">
+                    <span id="finalStarsText" class="font-num text-sm sm:text-base text-[#B45309]">15 Sao Vàng</span>
+                    <span class="text-[#F59E0B] text-xs" aria-hidden="true">•</span>
+                    <span id="victoryHonorText" class="text-[11px] sm:text-xs font-bold text-[#9e1f47]">Danh hiệu: Vương Miện Hoàng Gia Trọn Vẹn</span>
+                </div>
             </div>
 
+            <!-- Bảng phân tích kết quả bài vừa hoàn thành cho bố/mẹ -->
+            <div id="victoryAnalysisPanel" class="hidden my-2 text-left rounded-2xl border-2 p-2.5 shadow-sm"></div>
+
             <!-- Các nút chuyển tiếp thông minh -->
-            <div class="flex flex-col gap-2 mb-2">
+            <div class="flex flex-col gap-1.5 mb-2">
                 <button id="btnHigherDiffVictory" onclick="triggerHigherDifficultyFromVictory()"
-                    class="btn-candy-strawberry w-full py-2.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                    class="btn-candy-strawberry w-full py-2 px-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
                     <span>🔥 Thử sức Độ khó cao hơn!</span>
                 </button>
 
                 <button id="btnNextLevelVictory" onclick="triggerNextLevelFromVictory()"
-                    class="btn-candy-green w-full py-2.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                    class="btn-candy-green w-full py-2 px-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
                     <span>🌈 Chơi tiếp Cấp 5 – 10!</span>
                 </button>
             </div>
@@ -1459,15 +1471,15 @@
             <!-- Hàng nút Chơi lại, Đổi nhân vật & Đổi chế độ -->
             <div class="grid grid-cols-3 gap-1.5">
                 <button id="btnVictoryReplay" onclick="startNewJourney()"
-                    class="bg-[#fff0f5] active:bg-[#ffe3ec] border-2 border-[#ff5c8a] text-[#c9184a] py-2.5 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                    class="bg-[#fff0f5] active:bg-[#ffe3ec] border-2 border-[#ff5c8a] text-[#c9184a] py-2 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
                     <span>🔄 Chơi lại</span>
                 </button>
                 <button id="btnVictorySwitchChar" onclick="openCharacterModalFromVictory()"
-                    class="bg-white active:bg-[#EFF6FF] border-2 border-[#FFD166] text-[#B45309] py-2.5 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                    class="bg-white active:bg-[#EFF6FF] border-2 border-[#FFD166] text-[#B45309] py-2 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
                     <span>🎭 Nhân vật</span>
                 </button>
-                <button id="btnVictorySettings" onclick="openStartModal(false)"
-                    class="bg-white active:bg-[#fff0f5] border-2 border-[#ff85a8] text-[#6D2E46] py-2.5 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                <button id="btnVictorySettings" onclick="openStartModal(false, { returnToVictory: true })"
+                    class="bg-white active:bg-[#fff0f5] border-2 border-[#ff85a8] text-[#6D2E46] py-2 px-2 rounded-2xl font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
                     <span>⚙️ Chế độ</span>
                 </button>
             </div>

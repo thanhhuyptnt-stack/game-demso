@@ -578,7 +578,9 @@ function submitTenFrameMakeAnswer() {
         const voiceHint = totalFilled < ex.targetNum
             ? `Chưa đủ ${ex.targetNum} rồi, bé chạm thêm vào ô trống nhé!`
             : `Nhiều hơn ${ex.targetNum} rồi, bé chạm bớt đi nhé!`;
-        registerExerciseMistake(`😊 ${diffHint}`, voiceHint);
+        registerExerciseMistake(`😊 ${diffHint}`, voiceHint, {
+            wrongPickLabel: `đặt ${totalFilled}`
+        });
     }
 }
 
@@ -998,7 +1000,9 @@ function submitMakeQuantityAnswer() {
             const hint = ex.flowerCount < ex.targetNum
                 ? `Mới có ${ex.flowerCount} bông hoa thôi, chậu cần ${ex.targetNum} bông cơ!`
                 : `Đang có ${ex.flowerCount} bông hoa, nhiều hơn số ${ex.targetNum} trên chậu rồi!`;
-            registerExerciseMistake(`🪴 ${hint}`, hint);
+            registerExerciseMistake(`🪴 ${hint}`, hint, {
+                wrongPickLabel: `trồng ${ex.flowerCount}`
+            });
         }
         return;
     }
@@ -1015,7 +1019,9 @@ function submitMakeQuantityAnswer() {
                 );
             } else {
                 const hint = `Đang có ${yCnt} lá màu vàng, mình cần tô đúng ${ex.targetNum} chiếc lá nhé!`;
-                registerExerciseMistake(`🍃 ${hint}`, hint);
+                registerExerciseMistake(`🍃 ${hint}`, hint, {
+                    wrongPickLabel: `tô ${yCnt} lá`
+                });
             }
         } else {
             if (yCnt === ex.needYellow && gCnt === ex.needGreen) {
@@ -1025,7 +1031,9 @@ function submitMakeQuantityAnswer() {
                 );
             } else {
                 const hint = `Hiện có ${yCnt} lá vàng và ${gCnt} lá xanh. Mình cần ${ex.needYellow} lá vàng và ${ex.needGreen} lá xanh nhé!`;
-                registerExerciseMistake(`🎨 ${hint}`, hint);
+                registerExerciseMistake(`🎨 ${hint}`, hint, {
+                    wrongPickLabel: `${yCnt} vàng, ${gCnt} xanh`
+                });
             }
         }
         return;
@@ -1042,7 +1050,9 @@ function submitMakeQuantityAnswer() {
             const hint = selCnt < ex.targetNum
                 ? `Bé mới chọn ${selCnt} ${ex.poolTheme.unit}, cần chọn đủ ${ex.targetNum} nhé!`
                 : `Bé đã chọn ${selCnt} ${ex.poolTheme.unit}, dư mất rồi! Mình chỉ chọn ${ex.targetNum} thôi nhé!`;
-            registerExerciseMistake(`😊 ${hint}`, hint);
+            registerExerciseMistake(`😊 ${hint}`, hint, {
+                wrongPickLabel: `chọn ${selCnt}`
+            });
         }
     }
 }
@@ -1471,7 +1481,8 @@ function pickCompareGroup(idx) {
         const word = ex.askType === 'more' ? 'nhiều hơn' : 'ít hơn';
         registerExerciseMistake(
             `😊 Nhóm đó có ${chosen.count} ${ex.itemLabel}, vẫn còn nhóm ${word}! Bé đếm kĩ lại nhé!`,
-            `Chưa đúng rồi, vẫn còn nhóm ${word}, bé đếm kĩ lại nhé!`
+            `Chưa đúng rồi, vẫn còn nhóm ${word}, bé đếm kĩ lại nhé!`,
+            { wrongPickLabel: `chọn nhóm ${chosen.count}` }
         );
     }
 }
@@ -1646,7 +1657,8 @@ function tapStoryEventCard(idx) {
     } else {
         registerExerciseMistake(
             `🤔 Bức tranh "${card.label}" chưa phải bước ${ex.nextOrderNeeded}! Bé nhìn kĩ xem cái gì có trước nhé!`,
-            `Chưa đúng thứ tự rồi, bé nghĩ xem việc gì xảy ra trước nhé!`
+            `Chưa đúng thứ tự rồi, bé nghĩ xem việc gì xảy ra trước nhé!`,
+            { wrongPickLabel: `sai bước ${ex.nextOrderNeeded}` }
         );
     }
 }
@@ -1750,7 +1762,8 @@ function tapHillCar(idx) {
     } else {
         registerExerciseMistake(
             `😊 Chưa đúng thứ tự! Mình cần chiếc xe nhỏ nhất còn lại (số ${expectedNum}) đi trước nhé!`,
-            `Chưa đúng thứ tự rồi, bé chọn xe số nhỏ hơn đi trước nhé!`
+            `Chưa đúng thứ tự rồi, bé chọn xe số nhỏ hơn đi trước nhé!`,
+            { wrongPickLabel: `chọn xe ${car.num}` }
         );
     }
 }
@@ -1978,7 +1991,11 @@ function pickGardenPositionSlot(slotKey) {
         const hint = slot.num === ex.targetNum
             ? `Đúng là số ${ex.targetNum}, nhưng chỗ đó là ${slot.label}! Mình tìm số ${ex.targetNum} ở ${targetDesc} nhé!`
             : `Đó là số ${slot.num}! Mình đang tìm SỐ ${ex.targetNum} ở ${targetDesc} cơ!`;
-        registerExerciseMistake(`🧭 ${hint}`, hint);
+        registerExerciseMistake(`🧭 ${hint}`, hint, {
+            wrongPickLabel: slot.num === ex.targetNum
+                ? `nhầm vị trí (${slot.label.toLowerCase()})`
+                : `chọn số ${slot.num}`
+        });
     }
 }
 
@@ -2115,7 +2132,8 @@ function tapBridgeMapSpot(spotId, leftCss, topCss) {
         } else {
             registerExerciseMistake(
                 `🗺️ Bước 1 mình đi ${ex.step1Label} trước đã nhé!`,
-                `Bé đưa xe đi ${ex.step1Key === 'pond' ? 'vòng qua ao vịt' : 'bên cạnh rừng cây'} trước nhé!`
+                `Bé đưa xe đi ${ex.step1Key === 'pond' ? 'vòng qua ao vịt' : 'bên cạnh rừng cây'} trước nhé!`,
+                { wrongPickLabel: 'nhầm điểm đến' }
             );
         }
     } else {
@@ -2135,7 +2153,8 @@ function tapBridgeMapSpot(spotId, leftCss, topCss) {
             const wrongNum = spotId.replace('bridge_', '');
             registerExerciseMistake(
                 `🌉 Đó là cây cầu số ${wrongNum}! Bé tìm CÂY CẦU SỐ ${ex.targetNum} nhé!`,
-                `Đó là cầu số ${wrongNum}, bé tìm cây cầu số ${ex.targetNum} nhé!`
+                `Đó là cầu số ${wrongNum}, bé tìm cây cầu số ${ex.targetNum} nhé!`,
+                { wrongPickLabel: `chọn cầu ${wrongNum}` }
             );
         } else {
             SoundFX.playCountChime(3);

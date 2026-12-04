@@ -559,6 +559,7 @@ function celebrateTracingComplete() {
     state.isTransitioning = true;
     const targetNum = traceState.targetNumber;
     const wasInvalidated = state.isInvalidated;
+    const hadMistakeInStage = Boolean(state.stageHasMistake || state.wrongCount > 0);
     const completedTask = state.queue[0] || null;
     const completedEncounterType = (completedTask && completedTask.encounterType) ? completedTask.encounterType : 'normal';
     const completedHazardKey = completedTask ? completedTask.hazardKey : null;
@@ -612,11 +613,12 @@ function celebrateTracingComplete() {
             : `🐾 Nhớ kĩ số ${targetNum} để lát làm lại ở cuối nhé!`;
     }
 
-    // Giữ chữ số hoàn chỉnh trên bảng viết ~2.2 giây để bé ngắm lại (hoặc 2.35s khi Phù Thủy bay đi) rồi mở bảng phần thưởng!
+    // Giữ chữ số hoàn chỉnh trên bảng viết ~2.2 giây để bé ngắm lại (hoặc 2.35s khi Phù Thủy bay đi) rồi mở bảng phần thưởng (nếu đúng ngay từ lần đầu)!
     const waitMs = completedEncounterType === 'witch' ? 2350 : 2200;
     scheduleGameTimeout(() => {
         openRewardPickerAfterTrace({
             wasInvalidated,
+            hadMistakeInStage,
             targetNum,
             nextBannerMessage,
             completedEncounterType,

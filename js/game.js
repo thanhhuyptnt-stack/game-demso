@@ -432,12 +432,16 @@ function resolveWitchShield1Break(currentTask) {
 
     scheduleGameTimeout(() => {
         if (!state.queue.length || state.queue[0] !== currentTask) return;
+        // Giữ nguyên state.stageHasMistake: chặng Phù Thủy chỉ được chọn xe/đồ uống khi đúng ngay lần đầu ở cả 2 khiên
         state.wrongCount = 0;
         nextSequentialTapCount = 0;
         resetPrincessFallState(true);
         state.activeKeypadOrder = null;
 
         const phase2Task = getActiveStageExerciseTask(currentTask);
+        if (state.hasStartedOnce) {
+            beginSessionAttemptRecord(phase2Task, currentTask);
+        }
         renderNumberCards(phase2Task);
         resetNumberCardsUI();
         updateMistakeBadgeUI();
@@ -1693,7 +1697,7 @@ function continueNextPerfectRound() {
     const charCfg = getActiveCharacterConfig();
     showKittenBubble(`${charCfg.petCallShort} Vòng ${state.perfectRoundAttempt}! 💎`, 1600);
     const nextRoundMsg = `💎 Tiếp tục Vòng ${state.perfectRoundAttempt}! Bé làm thật chuẩn để đúng hết cả vòng nhé!`;
-    speakVietnamese('Mình tiếp tục lượt mới, bé làm thật chuẩn để đúng hết cả vòng nhé!');
+    speakVietnamese('Mình tiếp tục lượt mới, bé làm thật chuẩn để đúng hết cả vòng nhé!', { queue: true });
     loadCurrentObstacle(true, nextRoundMsg);
 }
 
@@ -1719,6 +1723,7 @@ function loadCurrentObstacle(animateRunIn = true, customBannerMsg = null) {
 
     // Khi đến lượt câu mới (hoặc câu làm lại ở cuối), cấp lại trạng thái mới theo đúng maxMistakes của độ khó đang chơi
     state.wrongCount = 0;
+    state.stageHasMistake = false;
     state.isInvalidated = false;
     state.activeKeypadOrder = null;
     nextSequentialTapCount = 0;
@@ -1732,6 +1737,9 @@ function loadCurrentObstacle(animateRunIn = true, customBannerMsg = null) {
     }
 
     const activeExerciseTask = getActiveStageExerciseTask(currentTask);
+    if (state.hasStartedOnce) {
+        beginSessionAttemptRecord(activeExerciseTask, currentTask);
+    }
 
     switchStepView('count');
     renderNumberCards(activeExerciseTask);
@@ -1948,6 +1956,99 @@ function tapCountingItem(itemIdx) {
     itemBtn.classList.add('item-counted');
 }
 
+function resetSessionAttempts() {
+    state.sessionAttempts = [];
+    state.activeAttemptRecord = null;
+}
+
+function beginSessionAttemptRecord(activeTask, parentTask = null) {
+    if (!activeTask) return null;
+    const isWitch = Boolean(parentTask && parentTask.encounterType === 'witch');
+    const isWitchPhase1 = Boolean(activeTask.isWitchPhase1);
+    const record = {
+        order: state.sessionAttempts.length + 1,
+        num: activeTask.num,
+        modeKey: activeTask.modeKey || 'classic',
+        isRetry: Boolean((parentTask && parentTask.isRetry) || activeTask.isRetry),
+        isWitchPhase1,
+        isWitchPhase2: isWitch && !isWitchPhase1,
+        roundAttempt: state.difficultyKey === 'perfect' ? state.perfectRoundAttempt : 1,
+        wrongCount: 0,
+        wrongDetails: [],
+        wasInvalidated: false,
+        completed: false
+    };
+    state.sessionAttempts.push(record);
+    state.activeAttemptRecord = record;
+    return record;
+}
+
+function recordSessionAttemptMistake(activeTask, parentTask, mistakeMeta = null) {
+    if (!state.hasStartedOnce) return;
+    if (!state.activeAttemptRecord && activeTask) {
+        beginSessionAttemptRecord(activeTask, parentTask);
+    }
+    const rec = state.activeAttemptRecord;
+    if (!rec) return;
+    rec.wrongCount++;
+    if (mistakeMeta && mistakeMeta.wrongPickLabel) {
+        rec.wrongDetails.push(String(mistakeMeta.wrongPickLabel));
+    }
+}
+
+function markCurrentSessionAttemptCompleted() {
+    if (state.activeAttemptRecord) {
+        state.activeAttemptRecord.completed = true;
+    }
+}
+
+function buildSessionAnalysisSummary() {
+    const records = Array.isArray(state.sessionAttempts)
+        ? state.sessionAttempts.filter(r => r && (r.completed || r.wrongCount > 0))
+        : [];
+    const initialRecords = records.filter(r => !r.isRetry);
+    const cleanInitialCount = initialRecords.filter(r => r.wrongCount === 0).length;
+    const wrongRecords = records.filter(r => r.wrongCount > 0);
+    const totalWrongTaps = wrongRecords.reduce((sum, r) => sum + r.wrongCount, 0);
+
+    const byNumberMap = new Map();
+    wrongRecords.forEach(r => {
+        if (!byNumberMap.has(r.num)) {
+            byNumberMap.set(r.num, {
+                num: r.num,
+                wrongQuestions: 0,
+                totalWrongs: 0,
+                modes: []
+            });
+        }
+        const entry = byNumberMap.get(r.num);
+        entry.wrongQuestions++;
+        entry.totalWrongs += r.wrongCount;
+        if (r.modeKey && !entry.modes.includes(r.modeKey)) {
+            entry.modes.push(r.modeKey);
+        }
+    });
+
+    const numberBreakdown = Array.from(byNumberMap.values()).sort((a, b) => {
+        if (b.totalWrongs !== a.totalWrongs) return b.totalWrongs - a.totalWrongs;
+        if (b.wrongQuestions !== a.wrongQuestions) return b.wrongQuestions - a.wrongQuestions;
+        return a.num - b.num;
+    });
+
+    const missedNumbersAsc = Array.from(byNumberMap.keys()).sort((a, b) => a - b);
+
+    return {
+        totalAttempts: records.length,
+        initialTotal: initialRecords.length || records.length,
+        cleanInitialCount,
+        wrongRecords,
+        totalWrongTaps,
+        numberBreakdown,
+        missedNumbersAsc,
+        hasMultiplePerfectRounds: state.difficultyKey === 'perfect' && state.perfectRoundAttempt > 1
+    };
+}
+
 // Hàm dùng chung khi bé hoàn thành phần tương tác của bất kì dạng bài nào -> Phá khiên Phù Thủy hoặc chuyển sang Tập Viết
 function completeInteractiveStage(customSuccessSpeech, customSuccessBanner, delayBeforeTraceMs = 2400) {
     if (!state.queue.length) return;
@@ -1955,6 +2056,7 @@ function completeInteractiveStage(customSuccessSpeech, customSuccessBanner, dela
     const activeTask = getActiveStageExerciseTask(currentTask);
     const targetNum = activeTask.num;
 
+    markCurrentSessionAttemptCompleted();
     state.isTransitioning = true;
     revealStageMysteryBox(targetNum);
 
@@ -1996,12 +2098,15 @@ function completeInteractiveStage(customSuccessSpeech, customSuccessBanner, dela
 }
 
 // Hàm dùng chung ghi nhận 1 lần làm sai cho mọi dạng bài (hỗ trợ đầy đủ Dễ, Vừa, Khó, Hoàn hảo & Hàng đợi làm lại)
-function registerExerciseMistake(specificHintBanner, specificHintSpeech) {
+function registerExerciseMistake(specificHintBanner, specificHintSpeech, mistakeMeta = null) {
     if (!state.queue.length) return;
     const currentTask = state.queue[0];
+    const activeTask = getActiveStageExerciseTask(currentTask);
     const targetNum = currentTask.num;
 
     state.wrongCount++;
+    state.stageHasMistake = true;
+    recordSessionAttemptMistake(activeTask, currentTask, mistakeMeta);
 
     // Hiệu ứng phản đòn tinh nghịch của Phù Thủy hoặc rung lắc của Vật Cản Đặc Biệt
     if (currentTask.encounterType === 'witch') {
@@ -2056,6 +2161,7 @@ function registerExerciseMistake(specificHintBanner, specificHintSpeech) {
         const justInvalidated = state.wrongCount === 1;
         state.roundHasMistake = true;
         state.isInvalidated = true;
+        if (state.activeAttemptRecord) state.activeAttemptRecord.wasInvalidated = true;
 
         updateMistakeBadgeUI();
         renderProgressTrack(firstMistakeInRound);
@@ -2076,6 +2182,7 @@ function registerExerciseMistake(specificHintBanner, specificHintSpeech) {
 
     if (!state.isInvalidated && state.wrongCount > maxMistakes) {
         state.isInvalidated = true;
+        if (state.activeAttemptRecord) state.activeAttemptRecord.wasInvalidated = true;
 
         state.queue.push({
             num: targetNum,
@@ -2137,7 +2244,8 @@ function handleNumberPick(chosenNum) {
         cardBtn.classList.add('wrong-pick');
         registerExerciseMistake(
             'Chưa đúng rồi! Bé đếm kĩ lại rồi chọn số khác nhé!',
-            'Chưa đúng rồi, bé đếm kĩ lại nhé!'
+            'Chưa đúng rồi, bé đếm kĩ lại nhé!',
+            { wrongPickLabel: `chọn ${chosenNum}`, wrongNum: chosenNum }
         );
     }
 }
@@ -2171,13 +2279,115 @@ function isNextStepCastleVictory() {
     return state.validCompleted >= state.totalGoals || state.queue.length === 0;
 }
 
-// Luân phiên sau mỗi câu hoàn thành: lượt chẵn (0, 2, 4...) chọn xe | lượt lẻ (1, 3, 5...) chọn đồ uống
+// Luân phiên sau mỗi câu hoàn thành ĐÚNG NGAY TỪ LẦN CHỌN ĐẦU TIÊN: lượt chẵn (0, 2, 4...) chọn xe | lượt lẻ (1, 3, 5...) chọn đồ uống
+// Nếu câu/chặng vừa rồi có ít nhất 1 lần chọn sai (kể cả Khiên 1 Phù Thủy) -> bỏ qua chọn thưởng, nhắc nhẹ và đi tiếp!
 function openRewardPickerAfterTrace(context = {}) {
+    const hadMistakeInStage = Boolean(
+        context && typeof context.hadMistakeInStage === 'boolean'
+            ? context.hadMistakeInStage
+            : (state.stageHasMistake || state.wrongCount > 0)
+    );
+
+    if (hadMistakeInStage) {
+        continueWithoutRewardAfterTrace(context);
+        return;
+    }
+
     if (state.rewardTurnIndex % 2 === 1) {
         openDrinkPickerAfterTrace(context);
     } else {
         openVehiclePickerAfterTrace(context);
     }
+}
+
+// Bỏ qua bảng chọn xe / chọn đồ uống khi học sinh đã chọn sai ở chặng vừa rồi,
+// giữ nguyên lượt thưởng luân phiên cho câu đúng ngay lần đầu tiếp theo và hiện lời nhắc khích lệ nhẹ nhàng
+function continueWithoutRewardAfterTrace(action = {}) {
+    state.isTransitioning = true;
+
+    const charCfg = getActiveCharacterConfig();
+    const wasInvalidated = Boolean(action.wasInvalidated);
+    const nextBannerMessage = action.nextBannerMessage || null;
+    const isWitchEncounter = action.completedEncounterType === 'witch';
+    const nextRewardIsDrink = state.rewardTurnIndex % 2 === 1;
+    const nextRewardName = nextRewardIsDrink ? 'chọn đồ uống' : 'chọn xe';
+    const nextRewardIcon = nextRewardIsDrink ? '🧋' : '🚲';
+    const goingToCastle = isNextStepCastleVictory();
+    const willRestartPerfectRound = state.difficultyKey === 'perfect' && state.queue.length === 0 && !goingToCastle;
+
+    switchStepView('count');
+    resetPrincessFallState(true);
+    clearDrinkTransientEffects();
+
+    let reminderBanner;
+    let reminderSpeech;
+    let alertText;
+
+    if (goingToCastle) {
+        reminderBanner = `💡 Lần này chọn sai trước nên chưa được ${nextRewardName} ${nextRewardIcon} — mình cùng đi tiếp về Lâu Đài nhé!`;
+        reminderSpeech = `Lần này bé có chọn nhầm trước nên chưa được ${nextRewardName}, mình đi tiếp về lâu đài nhé!`;
+        alertText = `${nextRewardIcon} Đúng ngay lần đầu mới được ${nextRewardName} nhé!`;
+    } else if (willRestartPerfectRound) {
+        reminderBanner = `💡 Chưa được ${nextRewardName} ${nextRewardIcon}! Vòng mới bé chọn đúng ngay từ lần đầu để được ${nextRewardName} nhé!`;
+        reminderSpeech = `Lần này bé có chọn nhầm trước nên chưa được ${nextRewardName}. Vòng mới bé chọn đúng ngay từ lần đầu để được ${nextRewardName} nhé!`;
+        alertText = `${nextRewardIcon} Vòng mới đúng ngay lần đầu để được ${nextRewardName} nhé!`;
+    } else if (isWitchEncounter) {
+        reminderBanner = `💡 Chưa được ${nextRewardName} ${nextRewardIcon} vì có lần chọn sai ở chặng Phù Thủy! Câu sau đúng ngay lần đầu sẽ được ${nextRewardName} nhé!`;
+        reminderSpeech = `Chặng phù thủy vừa rồi có lần chọn nhầm nên chưa được ${nextRewardName}. Câu sau bé chọn đúng ngay từ lần đầu để được ${nextRewardName} nhé!`;
+        alertText = `${nextRewardIcon} Đúng ngay lần đầu cả 2 khiên mới được ${nextRewardName} nhé!`;
+    } else {
+        reminderBanner = `💡 Chưa được ${nextRewardName} ${nextRewardIcon} vì lúc nãy có chọn sai! Câu sau bé chọn đúng ngay từ lần đầu để được ${nextRewardName} nhé!`;
+        reminderSpeech = `Lần này bé có chọn nhầm trước nên chưa được ${nextRewardName}. Câu sau bé chọn đúng ngay từ lần đầu để được ${nextRewardName} nhé!`;
+        alertText = `${nextRewardIcon} Đúng ngay lần đầu mới được ${nextRewardName} nhé!`;
+    }
+
+    setFeedback(reminderBanner, 'encourage');
+    showEncounterAlert(alertText, { bg: '#FFFBEB', border: '#F59E0B', color: '#B45309' });
+
+    const obsVisual = document.getElementById('obstacleVisual');
+    const keepBridgeVisible = action.completedEncounterType === 'hazard' && action.completedHazardKey === 'broken_bridge';
+    if (obsVisual && !keepBridgeVisible && !isWitchEncounter) {
+        obsVisual.classList.add('obstacle-clearing');
+    }
+    const roadSign = document.getElementById('roadMysterySign');
+    if (roadSign) roadSign.classList.add('obstacle-clearing');
+
+    setPrincessRunningVisuals(true);
+    SoundFX.playRetryNotice();
+    scheduleGameTimeout(() => {
+        SoundFX.playVehicleStart(state.vehicleKey);
+    }, 180);
+    speakVietnamese(reminderSpeech);
+
+    if (state.vehicleKey === 'walk') {
+        showKittenBubble(`${charCfg.petCallShort} Lần sau đúng ngay nhé! 💪`, 1700);
+    } else {
+        showVehicleBubble(`${charCfg.petCallShort} Lần sau đúng ngay nhé! 💪`, 1700);
+    }
+
+    const advanceLeft = state.vehicleKey === 'walk'
+        ? (wasInvalidated ? '22%' : '36%')
+        : (wasInvalidated ? '18%' : '31%');
+    setHeroesPosition(advanceLeft, 48);
+
+    scheduleGameTimeout(() => {
+        if (roadSign) roadSign.classList.remove('obstacle-clearing');
+        if (state.difficultyKey === 'perfect') {
+            if (state.queue.length === 0) {
+                if (!state.roundHasMistake && state.validCompleted >= state.totalGoals) {
+                    reachFairytaleCastle();
+                } else {
+                    continueNextPerfectRound();
+                }
+            } else {
+                loadCurrentObstacle(true, nextBannerMessage);
+            }
+        } else if (state.validCompleted >= state.totalGoals || state.queue.length === 0) {
+            reachFairytaleCastle();
+        } else {
+            loadCurrentObstacle(true, nextBannerMessage);
+        }
+    }, 1850);
 }
 
 function renderVehiclePickerGrid() {
@@ -3005,6 +3215,9 @@ function reachFairytaleCastle() {
                         : `${charCfg.victoryLead} Bé đã chinh phục HOÀN HẢO 100% chế độ "${modeSummary.title}" — cấp "${levelCfg.title}" ngay vòng đầu tiên (${state.totalGoals}/${state.totalGoals} chặng)! 💎💖`)
                     : `${charCfg.victoryLead} Hoan hô bé đã vượt qua đủ ${state.totalGoals}/${state.totalGoals} chặng (${modeSummary.title} • ${levelCfg.title}) và viết chữ số thật đẹp để đưa ${charCfg.pairName} về Lâu Đài! 💖🎉`;
 
+                // Bảng phân tích nhanh kết quả bài vừa làm (câu sai & nút setup luyện các số sai)
+                renderVictoryAnalysisPanel();
+
                 // Nút chuyển lên Độ khó cao hơn (nếu đang ở Dễ hoặc Vừa)
                 const higherDiffBtn = document.getElementById('btnHigherDiffVictory');
                 if (diffCfg.nextDifficulty) {
@@ -3023,11 +3236,181 @@ function reachFairytaleCastle() {
                     nextLevelBtn.classList.add('hidden');
                 }
 
-                document.getElementById('victoryModal').classList.remove('hidden');
+                const victoryModal = document.getElementById('victoryModal');
+                const victoryCard = document.getElementById('victoryModalCard');
+                if (victoryCard) victoryCard.scrollTop = 0;
+                victoryModal.classList.remove('hidden');
                 state.isTransitioning = false;
             }, 2250);
         }, 840);
     }, 840);
+}
+
+function escapeAnalysisHTML(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function renderVictoryAnalysisPanel() {
+    const panel = document.getElementById('victoryAnalysisPanel');
+    if (!panel) return;
+
+    const summary = buildSessionAnalysisSummary();
+    if (!summary.totalAttempts) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+    }
+
+    panel.classList.remove('hidden');
+
+    if (summary.wrongRecords.length === 0) {
+        panel.className = 'victory-analysis-card victory-analysis-perfect my-2 text-left rounded-2xl border-2 border-[#86EFAC] bg-[#F0FDF4] p-2.5 shadow-sm';
+        panel.innerHTML = `
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-bold text-[#166534] flex items-center gap-1">
+                    <span>📊</span><span>Phân tích bài làm</span>
+                </span>
+                <span class="bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full">
+                    ✅ Đúng 100% (${summary.initialTotal}/${summary.initialTotal} câu)
+                </span>
+            </div>
+            <p class="text-[11px] sm:text-xs font-semibold text-[#166534] mt-1 leading-snug">
+                🌟 Xuất sắc! Bé làm đúng ngay lần đầu toàn bộ lượt này, chưa có chữ số nào cần ôn tập thêm.
+            </p>
+        `;
+        return;
+    }
+
+    const missedCount = summary.missedNumbersAsc.length;
+    const missedTextShort = missedCount === 1
+        ? `riêng số ${summary.missedNumbersAsc[0]}`
+        : (missedCount <= 5
+            ? `${missedCount} số sai (${summary.missedNumbersAsc.join(', ')})`
+            : `${missedCount} số sai`);
+
+    const numChipsHTML = summary.numberBreakdown.map(item => {
+        const isHigh = item.totalWrongs >= 2;
+        return `
+            <span class="victory-analysis-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-xl border text-[11px] font-bold ${
+                isHigh
+                    ? 'bg-[#FFE4E6] border-[#FDA4AF] text-[#BE123C]'
+                    : 'bg-[#FEF3C7] border-[#FCD34D] text-[#92400E]'
+            }">
+                <span class="font-num text-xs">Số ${item.num}</span>
+                <span class="opacity-85">• sai ${item.totalWrongs}</span>
+            </span>
+        `;
+    }).join('');
+
+    const rowsHTML = summary.wrongRecords.map((rec, idx) => {
+        const modeCfg = EXERCISE_MODES[rec.modeKey] || EXERCISE_MODES.classic;
+        const tags = [];
+        if (summary.hasMultiplePerfectRounds) {
+            tags.push(`<span class="bg-[#EFF6FF] border border-[#93C5FD] text-[#1D4ED8] text-[9px] font-bold px-1.5 py-[1px] rounded-md">Vòng ${rec.roundAttempt}</span>`);
+        }
+        if (rec.isRetry) {
+            tags.push(`<span class="bg-[#FFEDD5] border border-[#FDBA74] text-[#C2410C] text-[9px] font-bold px-1.5 py-[1px] rounded-md">Làm lại</span>`);
+        }
+        if (rec.isWitchPhase1) {
+            tags.push(`<span class="bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-[9px] font-bold px-1.5 py-[1px] rounded-md">Khiên 1</span>`);
+        } else if (rec.isWitchPhase2) {
+            tags.push(`<span class="bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-[9px] font-bold px-1.5 py-[1px] rounded-md">Khiên 2</span>`);
+        }
+        if (rec.wasInvalidated && state.difficultyKey !== 'perfect') {
+            tags.push(`<span class="bg-[#FFE4E6] border border-[#FDA4AF] text-[#BE123C] text-[9px] font-bold px-1.5 py-[1px] rounded-md">Đẩy về cuối</span>`);
+        }
+
+        let detailLine = '';
+        if (Array.isArray(rec.wrongDetails) && rec.wrongDetails.length) {
+            const shown = rec.wrongDetails.slice(0, 4).map(escapeAnalysisHTML);
+            const extra = rec.wrongDetails.length > 4 ? ` +${rec.wrongDetails.length - 4}` : '';
+            detailLine = `<div class="text-[10px] font-semibold text-[#8A5A70] leading-tight mt-0.5 truncate" title="${escapeAnalysisHTML(rec.wrongDetails.join(', '))}">Nhầm: ${shown.join(', ')}${extra}</div>`;
+        }
+
+        return `
+            <div class="victory-analysis-row flex items-center justify-between gap-2 bg-white/95 border border-[#FED7AA] rounded-xl px-2 py-1.5">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-num shrink-0 w-7 h-7 rounded-xl bg-[#FFE4E6] border border-[#FDA4AF] text-[#BE123C] text-sm flex items-center justify-center">
+                        ${rec.num}
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1 flex-wrap">
+                            <span class="text-[11px] sm:text-xs font-bold text-[#5A1830] leading-tight">${escapeAnalysisHTML(modeCfg.shortTag)}</span>
+                            ${tags.join('')}
+                        </div>
+                        ${detailLine}
+                    </div>
+                </div>
+                <span class="shrink-0 font-bold text-[10px] sm:text-[11px] px-2 py-0.5 rounded-lg border ${
+                    rec.wrongCount >= 2
+                        ? 'bg-[#FFE4E6] border-[#FDA4AF] text-[#BE123C]'
+                        : 'bg-[#FEF3C7] border-[#FCD34D] text-[#B45309]'
+                }">
+                    Sai ${rec.wrongCount} lần
+                </span>
+            </div>
+        `;
+    }).join('');
+
+    const perfectNote = summary.hasMultiplePerfectRounds
+        ? `<div class="text-[10px] font-bold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg px-2 py-1 mt-1.5">💎 Vòng cuối bé đã đạt 100%! Dưới đây là các câu bé từng nhầm ở vòng trước để bố/mẹ tham khảo:</div>`
+        : '';
+
+    panel.className = 'victory-analysis-card my-2 text-left rounded-2xl border-2 border-[#FDBA74] bg-[#FFFBEB] p-2.5 shadow-sm';
+    panel.innerHTML = `
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <span class="text-xs font-bold text-[#9A3412] flex items-center gap-1">
+                <span>📊</span><span>Phân tích bài làm</span>
+            </span>
+            <div class="flex items-center gap-1 flex-wrap">
+                <span class="bg-[#DCFCE7] border border-[#86EFAC] text-[#15803D] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    ✅ Đúng ngay: ${summary.cleanInitialCount}/${summary.initialTotal}
+                </span>
+                <span class="bg-[#FFE4E6] border border-[#FDA4AF] text-[#BE123C] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    ⚠️ Sai: ${summary.wrongRecords.length} câu (${summary.totalWrongTaps} lần)
+                </span>
+            </div>
+        </div>
+        ${perfectNote}
+        <div class="mt-1.5">
+            <div class="text-[10px] font-bold text-[#9A3412] mb-1">Các số cần tập trung luyện lại:</div>
+            <div class="flex items-center gap-1 flex-wrap">
+                ${numChipsHTML}
+            </div>
+        </div>
+        <div class="mt-2">
+            <div class="text-[10px] font-bold text-[#9A3412] mb-1">Chi tiết câu có sai:</div>
+            <div class="victory-analysis-list flex flex-col gap-1 max-h-[132px] sm:max-h-[155px] overflow-y-auto pr-0.5">
+                ${rowsHTML}
+            </div>
+        </div>
+        <button type="button" id="btnVictorySetupWrongNums" onclick="openSetupForWrongNumbersFromVictory()"
+            class="btn-setup-wrong mt-2 w-full py-2 px-3 rounded-xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <span>🎯 Setup luyện ${missedTextShort}</span>
+        </button>
+    `;
+}
+
+function openSetupForWrongNumbersFromVictory() {
+    const summary = buildSessionAnalysisSummary();
+    if (!summary.missedNumbersAsc.length) {
+        openStartModal(false, { returnToVictory: true });
+        return;
+    }
+    const nums = summary.missedNumbersAsc;
+    const focusMsg = nums.length === 1
+        ? `🎯 Đã chọn sẵn số ${nums[0]} bé vừa nhầm! Bố/mẹ có thể chỉnh dạng bài, số câu hoặc độ khó rồi bấm Bắt đầu.`
+        : `🎯 Đã chọn sẵn ${nums.length} số bé vừa nhầm (${nums.join(', ')})! Bố/mẹ có thể chạm thêm/bớt số, chỉnh dạng bài, số câu hoặc độ khó rồi bấm Bắt đầu.`;
+    SoundFX.playCountChime(6);
+    openStartModal(true, {
+        presetCustomNumbers: nums,
+        returnToVictory: true,
+        focusBannerMsg: focusMsg
+    });
 }
 
 function triggerHigherDifficultyFromVictory() {
@@ -3166,7 +3549,7 @@ function startConfettiCelebration() {
  * ========================================================================= */
 let pendingExerciseAllPreset = true;
 
-function syncStartModalSelectionUI(customExDescMsg = null) {
+function syncStartModalSelectionUI(customExDescMsg = null, customNumWarnMsg = null) {
     // 1. Dạng bài tập (Chọn 1, chọn nhiều dạng tùy thích, hoặc Trộn tất cả + Công tắc 1 đáp án)
     const pendingList = normalizeSelectedExerciseModes(state.pendingSelectedExerciseModes);
     state.pendingSelectedExerciseModes = pendingList;
@@ -3237,14 +3620,18 @@ function syncStartModalSelectionUI(customExDescMsg = null) {
         }
     }
 
-    // 2. Phạm vi chữ số (1–5, 5–10, 1–10 & Tùy chọn khoảng liên tiếp)
-    const customRange = normalizeCustomRange(state.pendingCustomRangeStart, state.pendingCustomRangeEnd);
-    state.pendingCustomRangeStart = customRange.start;
-    state.pendingCustomRangeEnd = customRange.end;
-    const customCount = customRange.end - customRange.start + 1;
-    const customShortLabel = customRange.start === customRange.end
-        ? `Số ${customRange.start}`
-        : `${customRange.start} – ${customRange.end}`;
+    // 2. Phạm vi chữ số (1–5, 5–10, 1–10 & Tùy chọn khoảng liên tiếp hoặc số rời rạc)
+    const pendingCustomNums = normalizeCustomNumbers(
+        state.pendingCustomNumbers,
+        state.pendingCustomRangeStart,
+        state.pendingCustomRangeEnd
+    );
+    state.pendingCustomNumbers = pendingCustomNums;
+    state.pendingCustomRangeStart = pendingCustomNums[0];
+    state.pendingCustomRangeEnd = pendingCustomNums[pendingCustomNums.length - 1];
+    const customCount = pendingCustomNums.length;
+    const isContigCustom = isContiguousNumberList(pendingCustomNums);
+    const customShortLabel = formatCustomNumbersShort(pendingCustomNums);
 
     const customRangeLabelEl = document.getElementById('customLevelBtnRange');
     const customRangeSubEl = document.getElementById('customLevelBtnSub');
@@ -3253,13 +3640,13 @@ function syncStartModalSelectionUI(customExDescMsg = null) {
             ? `🎯 ${customShortLabel}`
             : '🎯 Tùy chọn';
         customRangeLabelEl.className = state.pendingLevelKey === 'custom'
-            ? 'font-num text-xs sm:text-sm text-[#c9184a]'
+            ? 'font-num text-xs sm:text-sm text-[#c9184a] truncate max-w-full'
             : 'font-num text-xs sm:text-sm text-[#5A1830]';
     }
     if (customRangeSubEl) {
         customRangeSubEl.textContent = state.pendingLevelKey === 'custom'
             ? `${customCount} số`
-            : `${customRange.start === customRange.end ? `Số ${customRange.start}` : `${customRange.start}–${customRange.end}`} (${customCount} số)`;
+            : `${customShortLabel} (${customCount} số)`;
     }
 
     ['1-5', '5-10', '1-10', 'custom'].forEach(key => {
@@ -3277,27 +3664,41 @@ function syncStartModalSelectionUI(customExDescMsg = null) {
         customPanel.classList.toggle('hidden', state.pendingLevelKey !== 'custom');
     }
 
+    const focusBannerEl = document.getElementById('setupFocusBanner');
+    if (focusBannerEl) {
+        if (state.setupFocusBannerMsg && state.pendingLevelKey === 'custom') {
+            focusBannerEl.textContent = state.setupFocusBannerMsg;
+            focusBannerEl.classList.remove('hidden');
+        } else {
+            focusBannerEl.textContent = '';
+            focusBannerEl.classList.add('hidden');
+        }
+    }
+
     const startSelect = document.getElementById('customRangeStartSelect');
     const endSelect = document.getElementById('customRangeEndSelect');
-    if (startSelect) startSelect.value = String(customRange.start);
-    if (endSelect) endSelect.value = String(customRange.end);
+    if (startSelect) startSelect.value = String(state.pendingCustomRangeStart);
+    if (endSelect) endSelect.value = String(state.pendingCustomRangeEnd);
 
     const previewStrip = document.getElementById('customRangePreviewStrip');
     const isPrinceTheme = state.characterKey === 'prince_dog';
     if (previewStrip) {
         let pillsHTML = '';
         for (let n = 1; n <= 10; n++) {
-            const inRange = n >= customRange.start && n <= customRange.end;
+            const isSelected = pendingCustomNums.includes(n);
             pillsHTML += `
-                <span class="font-num h-6 sm:h-7 rounded-lg border text-[11px] sm:text-xs flex items-center justify-center transition ${
-                    inRange
-                        ? (isPrinceTheme
-                            ? 'bg-[#2563EB] border-[#1D4ED8] text-white shadow-sm'
-                            : 'bg-[#ff3b6b] border-[#c9184a] text-white shadow-sm')
-                        : (isPrinceTheme
-                            ? 'bg-white/80 border-[#BFDBFE] text-[#7D9BBF]'
-                            : 'bg-white/80 border-[#ffc2d4] text-[#b5899b]')
-                }">${n}</span>
+                <button type="button" onclick="togglePendingCustomNumber(${n})"
+                    aria-pressed="${isSelected ? 'true' : 'false'}"
+                    title="${isSelected ? `Bỏ chọn số ${n}` : `Chọn thêm số ${n}`}"
+                    class="custom-num-pill font-num h-7 sm:h-8 rounded-lg border-2 text-xs sm:text-sm flex items-center justify-center transition active:scale-95 ${
+                        isSelected
+                            ? (isPrinceTheme
+                                ? 'bg-[#2563EB] border-[#1D4ED8] text-white shadow-sm'
+                                : 'bg-[#ff3b6b] border-[#c9184a] text-white shadow-sm')
+                            : (isPrinceTheme
+                                ? 'bg-white/90 border-[#BFDBFE] text-[#64748B] hover:border-[#60A5FA]'
+                                : 'bg-white/90 border-[#ffc2d4] text-[#9E6B80] hover:border-[#ff85a8]')
+                    }">${n}</button>
             `;
         }
         previewStrip.innerHTML = pillsHTML;
@@ -3305,25 +3706,33 @@ function syncStartModalSelectionUI(customExDescMsg = null) {
 
     const summaryEl = document.getElementById('customRangeSummaryText');
     if (summaryEl) {
-        if (customRange.start === customRange.end) {
-            summaryEl.textContent = `🎯 Luyện riêng số ${customRange.start} • Bàn phím chỉ hiện đúng số ${customRange.start}`;
+        if (customNumWarnMsg) {
+            summaryEl.textContent = customNumWarnMsg;
+        } else if (customCount === 1) {
+            summaryEl.textContent = `🎯 Luyện riêng số ${pendingCustomNums[0]} • Bàn phím chỉ hiện đúng số ${pendingCustomNums[0]}`;
+        } else if (isContigCustom) {
+            summaryEl.textContent = `🎯 Luyện ${customCount} số liên tiếp: ${pendingCustomNums.join(', ')}`;
         } else {
-            const numsList = [];
-            for (let n = customRange.start; n <= customRange.end; n++) numsList.push(n);
-            summaryEl.textContent = `🎯 Luyện ${customCount} số liên tiếp: ${numsList.join(', ')}`;
+            summaryEl.textContent = `🎯 Luyện tập trung ${customCount} số chọn riêng: ${pendingCustomNums.join(', ')}`;
         }
     }
 
     // 3. Số câu hỏi tới Lâu Đài (Chọn nhanh + Tinh chỉnh 1–30 câu)
-    const pendingLevelCfg = getActiveLevelConfig(state.pendingLevelKey, customRange.start, customRange.end);
+    const pendingLevelCfg = getActiveLevelConfig(
+        state.pendingLevelKey,
+        state.pendingCustomRangeStart,
+        state.pendingCustomRangeEnd,
+        pendingCustomNums
+    );
     const levelNumCount = pendingLevelCfg.numbers.length;
     state.pendingCustomQuestionCount = clampQuestionCount(state.pendingCustomQuestionCount);
     const effectiveQCount = getEffectiveQuestionCount(
         state.pendingLevelKey,
-        customRange.start,
-        customRange.end,
+        state.pendingCustomRangeStart,
+        state.pendingCustomRangeEnd,
         state.pendingQuestionCountMode,
-        state.pendingCustomQuestionCount
+        state.pendingCustomQuestionCount,
+        pendingCustomNums
     );
 
     const qCountBadgeEl = document.getElementById('questionCountLiveBadge');
@@ -3546,6 +3955,9 @@ function toggleSingleAnswerMode() {
 function selectLevelMode(levelKey) {
     if (levelKey !== 'custom' && !LEVEL_CONFIGS[levelKey]) return;
     state.pendingLevelKey = levelKey;
+    if (levelKey !== 'custom') {
+        state.setupFocusBannerMsg = '';
+    }
     syncStartModalSelectionUI();
     SoundFX.playCountChime(levelKey === 'custom' ? 5 : 4);
 }
@@ -3557,6 +3969,8 @@ function updateCustomRangeStart(val) {
     if (s > state.pendingCustomRangeEnd) {
         state.pendingCustomRangeEnd = s;
     }
+    state.pendingCustomNumbers = buildRangeNumbers(state.pendingCustomRangeStart, state.pendingCustomRangeEnd);
+    state.setupFocusBannerMsg = '';
     syncStartModalSelectionUI();
     SoundFX.playCountChime(s);
 }
@@ -3568,8 +3982,35 @@ function updateCustomRangeEnd(val) {
     if (e < state.pendingCustomRangeStart) {
         state.pendingCustomRangeStart = e;
     }
+    state.pendingCustomNumbers = buildRangeNumbers(state.pendingCustomRangeStart, state.pendingCustomRangeEnd);
+    state.setupFocusBannerMsg = '';
     syncStartModalSelectionUI();
     SoundFX.playCountChime(e);
+}
+
+function togglePendingCustomNumber(numVal) {
+    const n = Math.max(1, Math.min(10, parseInt(numVal, 10) || 1));
+    state.pendingLevelKey = 'custom';
+    const current = normalizeCustomNumbers(
+        state.pendingCustomNumbers,
+        state.pendingCustomRangeStart,
+        state.pendingCustomRangeEnd
+    );
+    const exists = current.includes(n);
+    if (exists) {
+        if (current.length <= 1) {
+            SoundFX.playCountChime(2);
+            syncStartModalSelectionUI(null, `⚠️ Cần giữ lại ít nhất 1 chữ số để bé luyện nhé!`);
+            return;
+        }
+        state.pendingCustomNumbers = current.filter(v => v !== n);
+    } else {
+        state.pendingCustomNumbers = [...current, n].sort((a, b) => a - b);
+    }
+    state.pendingCustomRangeStart = state.pendingCustomNumbers[0];
+    state.pendingCustomRangeEnd = state.pendingCustomNumbers[state.pendingCustomNumbers.length - 1];
+    syncStartModalSelectionUI();
+    SoundFX.playCountChime(n);
 }
 
 function selectQuestionCountPreset(presetVal) {
@@ -3589,7 +4030,8 @@ function stepPendingQuestionCount(delta) {
         state.pendingCustomRangeStart,
         state.pendingCustomRangeEnd,
         state.pendingQuestionCountMode,
-        state.pendingCustomQuestionCount
+        state.pendingCustomQuestionCount,
+        state.pendingCustomNumbers
     );
     const nextVal = clampQuestionCount(currentEffective + delta);
     state.pendingQuestionCountMode = 'custom';
@@ -3657,13 +4099,29 @@ function toggleSound() {
     }
 }
 
-function openStartModal(allowClose) {
+function openStartModal(allowClose, options = {}) {
+    const opts = options || {};
     state.pendingSelectedExerciseModes = [...normalizeSelectedExerciseModes(state.selectedExerciseModes)];
     state.pendingSingleAnswerMode = Boolean(state.singleAnswerMode);
     pendingExerciseAllPreset = state.pendingSelectedExerciseModes.length === CONCRETE_EXERCISE_KEYS.length;
-    state.pendingLevelKey = state.levelKey;
-    state.pendingCustomRangeStart = state.customRangeStart;
-    state.pendingCustomRangeEnd = state.customRangeEnd;
+
+    if (Array.isArray(opts.presetCustomNumbers) && opts.presetCustomNumbers.length) {
+        const presetNums = normalizeCustomNumbers(opts.presetCustomNumbers);
+        state.pendingLevelKey = 'custom';
+        state.pendingCustomNumbers = presetNums;
+        state.pendingCustomRangeStart = presetNums[0];
+        state.pendingCustomRangeEnd = presetNums[presetNums.length - 1];
+        state.setupFocusBannerMsg = opts.focusBannerMsg || '';
+    } else {
+        state.pendingLevelKey = state.levelKey;
+        const currNums = normalizeCustomNumbers(state.customNumbers, state.customRangeStart, state.customRangeEnd);
+        state.pendingCustomNumbers = [...currNums];
+        state.pendingCustomRangeStart = currNums[0];
+        state.pendingCustomRangeEnd = currNums[currNums.length - 1];
+        state.setupFocusBannerMsg = '';
+    }
+
+    state.returnToVictoryOnClose = Boolean(opts.returnToVictory);
     state.pendingQuestionCountMode = state.questionCountMode;
     state.pendingCustomQuestionCount = state.customQuestionCount;
     state.pendingDifficultyKey = state.difficultyKey;
@@ -3676,16 +4134,39 @@ function openStartModal(allowClose) {
     if (charModal) charModal.classList.add('hidden');
     document.getElementById('victoryModal').classList.add('hidden');
     document.getElementById('startModal').classList.remove('hidden');
+
     const cancelBtn = document.getElementById('btnCancelSettings');
-    if (allowClose && state.hasStartedOnce) {
-        cancelBtn.classList.remove('hidden');
-    } else {
-        cancelBtn.classList.add('hidden');
+    if (cancelBtn) {
+        if (state.returnToVictoryOnClose) {
+            cancelBtn.textContent = '← Kết quả';
+            cancelBtn.classList.remove('hidden');
+        } else if (allowClose && state.hasStartedOnce) {
+            cancelBtn.textContent = 'Đóng';
+            cancelBtn.classList.remove('hidden');
+        } else {
+            cancelBtn.textContent = 'Đóng';
+            cancelBtn.classList.add('hidden');
+        }
+    }
+
+    if (Array.isArray(opts.presetCustomNumbers) && opts.presetCustomNumbers.length) {
+        requestAnimationFrame(() => {
+            const customPanel = document.getElementById('customRangePanel');
+            if (customPanel && typeof customPanel.scrollIntoView === 'function') {
+                customPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
     }
 }
 
 function closeStartModal() {
     document.getElementById('startModal').classList.add('hidden');
+    state.setupFocusBannerMsg = '';
+    if (state.returnToVictoryOnClose) {
+        state.returnToVictoryOnClose = false;
+        const victoryModal = document.getElementById('victoryModal');
+        if (victoryModal) victoryModal.classList.remove('hidden');
+    }
 }
 
 function shuffleArrayCopy(sourceArr) {
@@ -3852,7 +4333,7 @@ function assignJourneyEncounters(tasks, baseNumbers, selectedModes) {
 }
 
 function buildInitialQueue(levelKey, orderMode, selectedModes = state.selectedExerciseModes, questionCount = null) {
-    const cfg = getActiveLevelConfig(levelKey, state.customRangeStart, state.customRangeEnd);
+    const cfg = getActiveLevelConfig(levelKey, state.customRangeStart, state.customRangeEnd, state.customNumbers);
     const targetCount = questionCount != null
         ? clampQuestionCount(questionCount)
         : getEffectiveQuestionCount(
@@ -3860,7 +4341,8 @@ function buildInitialQueue(levelKey, orderMode, selectedModes = state.selectedEx
             state.customRangeStart,
             state.customRangeEnd,
             state.questionCountMode,
-            state.customQuestionCount
+            state.customQuestionCount,
+            state.customNumbers
         );
     const nums = buildNumberSequenceForQueue(cfg.numbers, targetCount, orderMode);
     const modeBag = buildExerciseModeBag(nums.length, selectedModes);
@@ -3882,9 +4364,17 @@ function confirmAndStartJourney() {
     state.selectedExerciseModes = normalizeSelectedExerciseModes(state.pendingSelectedExerciseModes);
     state.singleAnswerMode = Boolean(state.pendingSingleAnswerMode);
     state.levelKey = state.pendingLevelKey;
-    const normalized = normalizeCustomRange(state.pendingCustomRangeStart, state.pendingCustomRangeEnd);
-    state.customRangeStart = normalized.start;
-    state.customRangeEnd = normalized.end;
+    const normalizedNums = normalizeCustomNumbers(
+        state.pendingCustomNumbers,
+        state.pendingCustomRangeStart,
+        state.pendingCustomRangeEnd
+    );
+    state.customNumbers = normalizedNums;
+    state.pendingCustomNumbers = [...normalizedNums];
+    state.customRangeStart = normalizedNums[0];
+    state.customRangeEnd = normalizedNums[normalizedNums.length - 1];
+    state.setupFocusBannerMsg = '';
+    state.returnToVictoryOnClose = false;
     state.questionCountMode = state.pendingQuestionCountMode;
     state.customQuestionCount = clampQuestionCount(state.pendingCustomQuestionCount);
     state.difficultyKey = state.pendingDifficultyKey;
@@ -3907,10 +4397,14 @@ function startNewJourney() {
     const charCfg = getActiveCharacterConfig();
     const targetGoals = getEffectiveQuestionCount();
     state.hasStartedOnce = true;
+    state.returnToVictoryOnClose = false;
+    state.setupFocusBannerMsg = '';
+    resetSessionAttempts();
     state.totalGoals = targetGoals;
     state.queue = buildInitialQueue(state.levelKey, state.orderMode, state.selectedExerciseModes, targetGoals);
     state.validCompleted = 0;
     state.wrongCount = 0;
+    state.stageHasMistake = false;
     state.isInvalidated = false;
     state.roundHasMistake = false;
     state.perfectRoundAttempt = 1;
@@ -3985,6 +4479,11 @@ function initGameApp() {
     state.customRangeEnd = 3;
     state.pendingCustomRangeStart = 1;
     state.pendingCustomRangeEnd = 3;
+    state.customNumbers = [1, 2, 3];
+    state.pendingCustomNumbers = [1, 2, 3];
+    state.setupFocusBannerMsg = '';
+    state.returnToVictoryOnClose = false;
+    resetSessionAttempts();
     state.questionCountMode = 'auto';
     state.pendingQuestionCountMode = 'auto';
     state.customQuestionCount = 5;
@@ -4002,6 +4501,9 @@ function initGameApp() {
     state.currentEncounterMood = '';
     state.activeKeypadOrder = null;
     state.totalGoals = getEffectiveQuestionCount();
+    state.wrongCount = 0;
+    state.stageHasMistake = false;
+    state.isInvalidated = false;
     state.roundHasMistake = false;
     state.perfectRoundAttempt = 1;
     state.vehicleKey = 'walk';

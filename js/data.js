@@ -385,6 +385,10 @@ const state = {
     customRangeEnd: 3,              // Khoảng liên tiếp tùy chọn: số kết thúc (1–10)
     pendingCustomRangeStart: 1,
     pendingCustomRangeEnd: 3,
+    customNumbers: [1, 2, 3],       // Tập chữ số tùy chọn (1–10), hỗ trợ cả khoảng liên tiếp lẫn các số rời rạc
+    pendingCustomNumbers: [1, 2, 3],
+    setupFocusBannerMsg: '',        // Ghi chú ngắn khi mở Cài đặt từ bảng phân tích lỗi
+    returnToVictoryOnClose: false,  // true khi mở Cài đặt từ màn hình Chiến thắng để có thể quay lại xem phân tích
     questionCountMode: 'auto',      // 'auto' (theo số lượng chữ số của cấp) | 'custom' (số câu tùy chọn)
     pendingQuestionCountMode: 'auto',
     customQuestionCount: 5,         // Số câu tùy chọn (1–30)
@@ -397,9 +401,12 @@ const state = {
     queue: [],                      // [{ num, isRetry: boolean, obsIdx, themeIdx, modeKey, variantSeed }]
     validCompleted: 0,              // Số chặng hợp lệ đã vượt qua
     wrongCount: 0,                  // Số lần chọn sai ở câu hiện tại
+    stageHasMistake: false,         // true nếu câu/chặng hiện tại (kể cả Khiên 1 Phù Thủy) đã có ít nhất 1 lần chọn sai
     isInvalidated: false,           // true khi wrongCount > maxMistakes
     roundHasMistake: false,         // Dùng cho chế độ Hoàn hảo: true nếu lượt hiện tại có ít nhất 1 lần sai
     perfectRoundAttempt: 1,         // Đếm số lượt thử trong chế độ Hoàn hảo
+    sessionAttempts: [],            // Lịch sử từng câu hỏi đã làm trong lượt vừa chơi để phân tích cuối bài
+    activeAttemptRecord: null,      // Bản ghi câu hỏi đang làm hiện tại
     lastThemeIdx: -1,               // Lưu chủ đề gần nhất để đổi mới mỗi câu
     lastMixedModeIdx: -1,           // Tránh lặp 2 dạng bài liên tiếp khi trộn
     activeExercise: null,           // Trạng thái nội bộ của dạng bài đang hiển thị
@@ -447,12 +454,13 @@ function getEffectiveQuestionCount(
     rangeStart = state.customRangeStart,
     rangeEnd = state.customRangeEnd,
     countMode = state.questionCountMode,
-    customCount = state.customQuestionCount
+    customCount = state.customQuestionCount,
+    customNums = state.customNumbers
 ) {
     if (countMode === 'custom') {
         return clampQuestionCount(customCount);
     }
-    return getActiveLevelConfig(levelKey, rangeStart, rangeEnd).numbers.length;
+    return getActiveLevelConfig(levelKey, rangeStart, rangeEnd, customNums).numbers.length;
 }
 
 function normalizeCustomRange(startVal, endVal) {
@@ -468,6 +476,47 @@ function normalizeCustomRange(startVal, endVal) {
         e = tmp;
     }
     return { start: s, end: e };
+}
+
+function buildRangeNumbers(startVal, endVal) {
+    const { start, end } = normalizeCustomRange(startVal, endVal);
+    const out = [];
+    for (let n = start; n <= end; n++) out.push(n);
+    return out;
+}
+
+function normalizeCustomNumbers(nums, fallbackStart = 1, fallbackEnd = 3) {
+    const unique = [];
+    if (Array.isArray(nums)) {
+        nums.forEach(raw => {
+            const n = parseInt(raw, 10);
+            if (Number.isFinite(n) && n >= 1 && n <= 10 && !unique.includes(n)) {
+                unique.push(n);
+            }
+        });
+    }
+    if (!unique.length) {
+        return buildRangeNumbers(fallbackStart, fallbackEnd);
+    }
+    unique.sort((a, b) => a - b);
+    return unique;
+}
+
+function isContiguousNumberList(nums) {
+    if (!Array.isArray(nums) || !nums.length) return false;
+    return nums[nums.length - 1] - nums[0] + 1 === nums.length;
+}
+
+function formatCustomNumbersShort(nums) {
+    const clean = normalizeCustomNumbers(nums);
+    if (clean.length === 1) return `Số ${clean[0]}`;
+    if (isContiguousNumberList(clean)) {
+        return `${clean[0]}–${clean[clean.length - 1]}`;
+    }
+    if (clean.length <= 4) {
+        return clean.join(', ');
+    }
+    return `${clean.slice(0, 3).join(', ')}… (${clean.length})`;
 }
 
 function getKeypadLayoutClasses(count) {
@@ -522,27 +571,36 @@ function getKeypadLayoutClasses(count) {
 function getActiveLevelConfig(
     levelKey = state.levelKey,
     rangeStart = state.customRangeStart,
-    rangeEnd = state.customRangeEnd
+    rangeEnd = state.customRangeEnd,
+    customNums = state.customNumbers
 ) {
     if (levelKey === 'custom') {
-        const { start, end } = normalizeCustomRange(rangeStart, rangeEnd);
-        const numbers = [];
-        for (let n = start; n <= end; n++) numbers.push(n);
+        const numbers = normalizeCustomNumbers(customNums, rangeStart, rangeEnd);
+        const start = numbers[0];
+        const end = numbers[numbers.length - 1];
         const layout = getKeypadLayoutClasses(numbers.length);
-        const isSingle = start === end;
+        const isSingle = numbers.length === 1;
+        const isContig = isContiguousNumberList(numbers);
+        const shortRange = formatCustomNumbersShort(numbers);
+        const title = isSingle
+            ? `Riêng số ${start}`
+            : (isContig ? `Từ ${start} đến ${end}` : `Các số ${numbers.join(', ')}`);
+        const honorTitle = isSingle
+            ? `Huy hiệu: Bậc Thầy Chữ Số ${start} 🎯`
+            : (isContig
+                ? `Huy hiệu: Chinh Phục Khoảng ${start} – ${end} 🎯`
+                : `Huy hiệu: Bậc Thầy Luyện Tập (${numbers.join(', ')}) 🎯`);
         return {
             key: 'custom',
             icon: '🎯',
-            shortRange: isSingle ? `Số ${start}` : `${start}–${end}`,
-            title: isSingle ? `Riêng số ${start}` : `Từ ${start} đến ${end}`,
+            shortRange,
+            title,
             numbers,
             gridClass: layout.gridClass,
             cardSizeClass: layout.cardSizeClass,
             nextLevel: null,
             nextBtnText: '',
-            honorTitle: isSingle
-                ? `Huy hiệu: Bậc Thầy Chữ Số ${start} 🎯`
-                : `Huy hiệu: Chinh Phục Khoảng ${start} – ${end} 🎯`
+            honorTitle
         };
     }
     return LEVEL_CONFIGS[levelKey] || LEVEL_CONFIGS['1-5'];

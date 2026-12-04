@@ -1851,8 +1851,8 @@ html, body {
 
     /* Modal Chiến thắng rộng rãi hơn trên tablet */
     #victoryModalCard {
-        max-width: 500px;
-        padding: 24px 28px;
+        max-width: 540px;
+        padding: 20px 24px;
     }
 }
 
@@ -3436,4 +3436,54 @@ body.theme-prince .btn-candy-strawberry:active:not(:disabled) {
 body.theme-prince #witchSpeechBubble {
     border-color: #9333EA;
     color: #6B21A8;
+}
+
+/* =========================================================================
+ * BẢNG PHÂN TÍCH CÂU SAI TRONG MÀN HÌNH CHIẾN THẮNG & NÚT SETUP NHANH
+ * ========================================================================= */
+.btn-setup-wrong {
+    background: linear-gradient(180deg, #FB923C 0%, #EA580C 100%);
+    box-shadow: 0 3px 0 #C2410C, 0 6px 12px rgba(234, 88, 12, 0.24);
+    border: 2px solid #FFFFFF;
+}
+.btn-setup-wrong:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #C2410C;
+}
+
+.victory-analysis-list {
+    scrollbar-width: thin;
+    scrollbar-color: #FDBA74 transparent;
+}
+.victory-analysis-list::-webkit-scrollbar {
+    width: 5px;
+}
+.victory-analysis-list::-webkit-scrollbar-thumb {
+    background-color: #FDBA74;
+    border-radius: 9999px;
+}
+
+.custom-num-pill {
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+}
+
+body.theme-prince #victoryAnalysisPanel:not(.victory-analysis-perfect) {
+    background-color: #FFFBEB;
+    border-color: #F59E0B;
+}
+body.theme-prince .victory-analysis-row {
+    border-color: #FDE68A;
+}
+body.theme-prince .victory-analysis-row .text-\[\#5A1830\] {
+    color: #1E3A5F;
+}
+body.theme-prince .victory-analysis-row .text-\[\#8A5A70\] {
+    color: #476A8F;
+}
+body.theme-prince #setupFocusBanner {
+    background-color: #FEF9C3;
+    border-color: #F59E0B;
+    color: #92400E;
 }
