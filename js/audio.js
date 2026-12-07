@@ -628,6 +628,51 @@ const SoundFX = {
         gain.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.48);
+    },
+
+    // Kèn cổ tích bắt đầu trận đấu phép thuật đối kháng
+    playDuelStartHorn() {
+        const notes = [
+            { f: 523.25, t: 0.00, d: 0.14 },
+            { f: 659.25, t: 0.11, d: 0.14 },
+            { f: 783.99, t: 0.22, d: 0.16 },
+            { f: 1046.50, t: 0.36, d: 0.36 }
+        ];
+        notes.forEach(n => {
+            this.playTone(n.f, 'triangle', n.d, n.t, 0.20);
+            this.playTone(n.f * 1.5, 'sine', n.d * 0.7, n.t + 0.01, 0.06);
+        });
+    },
+
+    // Tia phép thuật lấp lánh của phe Công Chúa / Hoàng Tử đẩy cột năng lượng
+    playDuelHeroCast(isPower = false) {
+        const notes = isPower
+            ? [587.33, 783.99, 987.77, 1174.66, 1567.98]
+            : [587.33, 783.99, 1046.50, 1318.51];
+        notes.forEach((f, i) => {
+            this.playTone(f, 'sine', 0.20, i * 0.042, 0.19);
+            this.playTone(f * 2, 'triangle', 0.10, i * 0.042, 0.06);
+        });
+    },
+
+    // Tia phép kẹo tím của Cô Phù Thủy đẩy cột năng lượng
+    playDuelWitchCast(isPower = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = isPower
+            ? [698.46, 830.61, 1046.50, 1244.51, 1396.91]
+            : [659.25, 783.99, 932.33, 1174.66];
+        notes.forEach((f, i) => {
+            this.playTone(f, 'triangle', 0.18, i * 0.045, 0.17);
+            this.playTone(f * 1.5, 'sine', 0.10, i * 0.045 + 0.01, 0.06);
+        });
+    },
+
+    // Tiếng đổi lượt dịu nhẹ trong chế độ Luân phiên
+    playDuelTurnSwitch() {
+        this.playTone(587.33, 'sine', 0.13, 0, 0.14);
+        this.playTone(783.99, 'sine', 0.16, 0.09, 0.15);
     }
 };
 

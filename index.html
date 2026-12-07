@@ -22,6 +22,7 @@
 
     <!-- CSS tĩnh đã biên dịch sẵn (thay thế hoàn toàn Tailwind CDN runtime giúp mở trang tức thì) -->
     <link rel="stylesheet" href="./css/styles.css">
+    <link rel="stylesheet" href="./css/duel.css?v=duel1">
 </head>
 <body class="flex flex-col h-[100dvh] max-h-[100dvh] w-full overflow-hidden">
 
@@ -57,6 +58,11 @@
                         class="bg-[#fff0f5] border-2 border-[#ffc2d4] text-[#9e1f47] text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-xl whitespace-nowrap transition-all">
                         🔁 Cuối: 0
                     </div>
+
+                    <button type="button" id="openDuelHeaderBtn" onclick="DuelMode.openSetup(false)" title="Mở chế độ Đấu Phép Đối Kháng chia đôi màn hình"
+                        class="duel-header-pill-btn px-2 h-7 sm:h-8 rounded-xl text-[11px] sm:text-xs flex items-center justify-center gap-1 whitespace-nowrap">
+                        <span>⚔️</span><span class="duel-header-pill-label">Đối kháng</span>
+                    </button>
 
                     <button id="soundToggleBtn" onclick="toggleSound()" title="Bật/Tắt âm thanh & giọng đọc"
                         class="header-icon-btn bg-[#ECFDF5] active:bg-[#D1FAE5] text-[#047857] border-2 border-[#6EE7B7] w-7 h-7 sm:w-8 sm:h-8 rounded-xl font-bold flex items-center justify-center text-xs sm:text-sm">
@@ -930,15 +936,23 @@
             </div>
 
             <!-- Nút hành động khi mới vào game -->
-            <div id="charModalEntryActions" class="flex flex-col sm:flex-row gap-2">
-                <button type="button" id="btnCharQuickStart" onclick="startFromCharacterModal()"
-                    class="btn-candy-green flex-1 py-2.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-base flex items-center justify-center gap-1.5">
-                    <span id="btnCharQuickStartText">🏃‍♀️ Chơi ngay cùng Công Chúa &amp; Mèo!</span>
-                </button>
-                <button type="button" id="btnCharGoSettings" onclick="proceedFromCharacterToSettings()"
-                    class="char-secondary-btn py-2.5 px-3.5 rounded-2xl border-2 border-[#ff85a8] bg-white text-[#c9184a] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm active:scale-95 transition">
-                    <span>⚙️</span>
-                    <span>Cài đặt &amp; bài tập</span>
+            <div id="charModalEntryActions" class="flex flex-col gap-2">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button type="button" id="btnCharQuickStart" onclick="startFromCharacterModal()"
+                        class="btn-candy-green flex-1 py-2.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-base flex items-center justify-center gap-1.5">
+                        <span id="btnCharQuickStartText">🏃‍♀️ Chơi ngay cùng Công Chúa &amp; Mèo!</span>
+                    </button>
+                    <button type="button" id="btnCharGoSettings" onclick="proceedFromCharacterToSettings()"
+                        class="char-secondary-btn py-2.5 px-3.5 rounded-2xl border-2 border-[#ff85a8] bg-white text-[#c9184a] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm active:scale-95 transition">
+                        <span>⚙️</span>
+                        <span>Cài đặt &amp; bài tập</span>
+                    </button>
+                </div>
+                <button type="button" id="btnCharOpenDuel" onclick="DuelMode.openSetup(false)"
+                    class="duel-entry-btn w-full py-2.5 px-4 rounded-2xl text-white font-bold text-xs sm:text-base flex items-center justify-center gap-2">
+                    <span>⚔️</span>
+                    <span>Đấu Phép Đối Kháng (Chia đôi màn hình • vs Máy / Cha Mẹ)</span>
+                    <span>🔮</span>
                 </button>
             </div>
 
@@ -1486,11 +1500,355 @@
         </div>
     </div>
 
+    <!-- ========================================================================= -->
+    <!-- CHẾ ĐỘ ĐỐI KHÁNG CHIA ĐÔI MÀN HÌNH NGANG (CÔNG CHÚA & HOÀNG TỬ VS PHÙ THỦY) -->
+    <!-- ========================================================================= -->
+    <div id="duelModeRoot" class="duel-root hidden">
+        <!-- Thanh điều khiển trên cùng -->
+        <div class="duel-topbar">
+            <div class="duel-top-group">
+                <button type="button" onclick="DuelMode.exitToAdventure()" class="duel-top-btn" title="Quay về chế độ Phiêu lưu tới Lâu Đài">
+                    <span>🏰</span><span>Phiêu lưu</span>
+                </button>
+                <span id="duelHeaderModePill" class="duel-mode-pill">🤖 Máy ⚡ Vừa • ⚡ Song song</span>
+            </div>
+            <div class="duel-top-group">
+                <button type="button" id="duelSoundBtn" onclick="DuelMode.toggleSoundFromDuel()" class="duel-top-btn duel-top-btn-icon" title="Bật/Tắt âm thanh">🔊</button>
+                <button type="button" onclick="DuelMode.startMatch()" class="duel-top-btn duel-top-btn-purple" title="Đấu lại từ đầu">
+                    <span>🔄</span><span>Đấu lại</span>
+                </button>
+                <button type="button" onclick="DuelMode.openSetup(true)" class="duel-top-btn duel-top-btn-purple" title="Tùy chỉnh chế độ Đối kháng">
+                    <span>⚙️</span><span>Cài đặt</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Gợi ý xoay ngang khi cầm điện thoại dọc -->
+        <div id="duelPortraitTip" class="duel-portrait-tip hidden">
+            <span>📱 Mẹo: Xoay ngang màn hình để chia đôi 2 bên Công Chúa – Phù Thủy thật rộng nhé!</span>
+            <button type="button" onclick="DuelMode.dismissPortraitTip()" style="border:none;background:transparent;font-weight:800;cursor:pointer;color:#854d0e;">✕</button>
+        </div>
+
+        <!-- Sân Đấu Phép Thuật — Kéo Co Cột Năng Lượng -->
+        <section class="duel-arena-stage" aria-label="Sân đấu phép kéo co năng lượng">
+            <div id="duelArenaFxLayer" class="duel-arena-fx"></div>
+
+            <!-- Phe Trái: Công Chúa / Hoàng Tử / Cả 2 -->
+            <div class="duel-actor-col">
+                <div id="duelHeroBubble" class="duel-actor-bubble duel-actor-bubble-left hidden">Sẵn sàng! ✨</div>
+                <div id="duelHeroActorSlot" class="duel-actor-slot"></div>
+                <div id="duelHeroNameLabel" class="duel-actor-name">👸🤴 Công Chúa &amp; Hoàng Tử</div>
+            </div>
+
+            <!-- Giữa: Tia Phép Thuật đụng độ + Quả Cầu Năng Lượng + Thanh Kéo Co -->
+            <div class="duel-clash-zone">
+                <div class="duel-beam-track">
+                    <div id="duelBeamLeft" class="duel-beam-left"></div>
+                    <div id="duelBeamRight" class="duel-beam-right"></div>
+                    <div id="duelClashOrb" class="duel-clash-orb">⚡</div>
+                </div>
+                <div class="duel-energy-bar-wrap">
+                    <div class="duel-energy-track">
+                        <div id="duelGaugeFillLeft" class="duel-gauge-left"></div>
+                        <div id="duelGaugeFillRight" class="duel-gauge-right"></div>
+                        <div id="duelEnergyNotches" class="duel-energy-notches"></div>
+                        <div id="duelGaugeMarker" class="duel-gauge-marker"></div>
+                    </div>
+                    <div id="duelTugStatusText" class="duel-tug-status">⚖️ Cân bằng (Cần đẩy 5 bước)</div>
+                </div>
+            </div>
+
+            <!-- Phe Phải: Cô Phù Thủy Kẹo Tím -->
+            <div class="duel-actor-col">
+                <div id="duelWitchBubble" class="duel-actor-bubble duel-actor-bubble-right hidden">Úm ba la! 🔮</div>
+                <div id="duelWitchActorSlot" class="duel-actor-slot"></div>
+                <div id="duelWitchNameLabel" class="duel-actor-name duel-actor-name-witch">🧙‍♀️ Phù Thủy</div>
+            </div>
+        </section>
+
+        <!-- Khu vực Chia Đôi 2 Nửa Màn Hình Trái – Phải -->
+        <section class="duel-split-grid">
+            <!-- NỬA TRÁI: PHE CÔNG CHÚA / HOÀNG TỬ -->
+            <div id="duelPane_left" class="duel-pane duel-pane-left duel-hero-royal">
+                <div id="duelWaitOverlay_left" class="duel-wait-overlay hidden">
+                    <div class="duel-wait-pill">⏳ Chờ Phù Thủy đi xong lượt...</div>
+                </div>
+
+                <div class="duel-pane-header">
+                    <div class="duel-pane-title-group">
+                        <span id="duelPaneTitle_left" class="duel-pane-title">👸🤴 Công Chúa &amp; Hoàng Tử</span>
+                        <span id="duelModeTag_left" class="duel-mode-tag">🔢 Đếm hình</span>
+                        <span id="duelTurnBadge_left" class="duel-turn-badge hidden">✨ LƯỢT CỦA BẠN!</span>
+                    </div>
+                    <div class="duel-pane-metrics">
+                        <span id="duelStreak_left" class="duel-streak-pill hidden">🔥 x2</span>
+                        <span id="duelScore_left" class="duel-score-pill font-num">⚡ 0</span>
+                        <button type="button" onclick="DuelMode.speakPaneQuestion('left')" class="duel-speak-btn" title="Nghe đọc câu hỏi bên trái">🔊</button>
+                    </div>
+                </div>
+
+                <div id="duelTurnBonusWrap_left" class="duel-turn-bonus-wrap hidden">
+                    <span>⚡ Siêu phép +2:</span>
+                    <div class="duel-turn-bonus-bar"><div id="duelTurnBonusFill_left" class="duel-turn-bonus-fill"></div></div>
+                </div>
+
+                <div id="duelBanner_left" class="duel-banner">
+                    <span id="duelBannerText_left">Sẵn sàng giải bài tập để tung phép nhé!</span>
+                </div>
+
+                <!-- Bước 1: Bài tập tương tác -->
+                <div id="duelExBody_left" class="duel-ex-body">
+                    <div id="duelStage_left" class="duel-stage"></div>
+                    <div id="duelKeypadSec_left" class="duel-keypad-sec hidden">
+                        <div id="duelKeypadGrid_left" class="duel-keypad-grid"></div>
+                    </div>
+                    <div id="duelActionSec_left" class="duel-action-sec hidden"></div>
+                </div>
+
+                <!-- Bước 2 (Tùy chọn): Bảng tập viết số riêng cho nửa Trái -->
+                <div id="duelTraceBody_left" class="duel-trace-body hidden">
+                    <div class="duel-trace-header">
+                        <span id="duelTracePrompt_left">✍️ Tô nhanh để tung phép!</span>
+                        <span id="duelTraceBadge_left" class="duel-trace-badge">1 nét</span>
+                    </div>
+                    <div id="duelTraceWrap_left" class="duel-trace-canvas-wrap">
+                        <canvas id="duelTraceCanvas_left" class="duel-trace-canvas"></canvas>
+                    </div>
+                    <div class="duel-trace-toolbar">
+                        <button type="button" onclick="DuelMode.tracers.left.replayDemo()" class="duel-trace-tool-btn">👆 Xem mẫu</button>
+                        <button type="button" id="duelTraceDotBtn_left" onclick="DuelMode.tracers.left.toggleDotMode()" class="duel-trace-tool-btn">🟢 Chấm xanh</button>
+                        <button type="button" onclick="DuelMode.tracers.left.reset()" class="duel-trace-tool-btn">🔄 Viết lại</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NỬA PHẢI: PHE PHÙ THỦY (MÁY AI HOẶC CHA MẸ) -->
+            <div id="duelPane_right" class="duel-pane duel-pane-right">
+                <div id="duelWaitOverlay_right" class="duel-wait-overlay hidden">
+                    <div class="duel-wait-pill">⏳ Chờ Phe Chính Diện đi xong lượt...</div>
+                </div>
+
+                <div class="duel-pane-header">
+                    <div class="duel-pane-title-group">
+                        <span id="duelPaneTitle_right" class="duel-pane-title">🧙‍♀️ Phù Thủy</span>
+                        <span id="duelModeTag_right" class="duel-mode-tag">🔢 Đếm hình</span>
+                        <span id="duelTurnBadge_right" class="duel-turn-badge hidden">✨ LƯỢT PHÙ THỦY!</span>
+                    </div>
+                    <div class="duel-pane-metrics">
+                        <span id="duelStreak_right" class="duel-streak-pill hidden">🔥 x2</span>
+                        <span id="duelScore_right" class="duel-score-pill font-num">⚡ 0</span>
+                        <button type="button" onclick="DuelMode.speakPaneQuestion('right')" class="duel-speak-btn" title="Nghe đọc câu hỏi bên phải">🔊</button>
+                    </div>
+                </div>
+
+                <div id="duelTurnBonusWrap_right" class="duel-turn-bonus-wrap hidden">
+                    <span>⚡ Siêu phép +2:</span>
+                    <div class="duel-turn-bonus-bar"><div id="duelTurnBonusFill_right" class="duel-turn-bonus-fill"></div></div>
+                </div>
+
+                <!-- Thanh hiển thị tiến độ tụ phép của Phù Thủy Máy AI -->
+                <div id="duelAIHudBar" class="duel-ai-hud hidden">
+                    <span id="duelAIStatusText" class="duel-ai-status-text">🔮 Phù Thủy đang giải...</span>
+                    <div class="duel-ai-bar"><div id="duelAIProgressFill" class="duel-ai-fill"></div></div>
+                </div>
+
+                <div id="duelBanner_right" class="duel-banner">
+                    <span id="duelBannerText_right">Sẵn sàng giải bài tập để tung phép tím!</span>
+                </div>
+
+                <!-- Bước 1: Bài tập tương tác -->
+                <div id="duelExBody_right" class="duel-ex-body">
+                    <div id="duelStage_right" class="duel-stage"></div>
+                    <div id="duelKeypadSec_right" class="duel-keypad-sec hidden">
+                        <div id="duelKeypadGrid_right" class="duel-keypad-grid"></div>
+                    </div>
+                    <div id="duelActionSec_right" class="duel-action-sec hidden"></div>
+                </div>
+
+                <!-- Bước 2 (Tùy chọn): Bảng tập viết số riêng cho nửa Phải -->
+                <div id="duelTraceBody_right" class="duel-trace-body hidden">
+                    <div class="duel-trace-header">
+                        <span id="duelTracePrompt_right">✍️ Tô nhanh để tung phép tím!</span>
+                        <span id="duelTraceBadge_right" class="duel-trace-badge">1 nét</span>
+                    </div>
+                    <div id="duelTraceWrap_right" class="duel-trace-canvas-wrap">
+                        <canvas id="duelTraceCanvas_right" class="duel-trace-canvas"></canvas>
+                    </div>
+                    <div class="duel-trace-toolbar">
+                        <button type="button" onclick="DuelMode.tracers.right.replayDemo()" class="duel-trace-tool-btn">👆 Xem mẫu</button>
+                        <button type="button" id="duelTraceDotBtn_right" onclick="DuelMode.tracers.right.toggleDotMode()" class="duel-trace-tool-btn">🟢 Chấm xanh</button>
+                        <button type="button" onclick="DuelMode.tracers.right.reset()" class="duel-trace-tool-btn">🔄 Viết lại</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ================= MODAL CÀI ĐẶT CHẾ ĐỘ ĐỐI KHÁNG ================= -->
+    <div id="duelSetupModal" class="duel-modal-backdrop hidden">
+        <div class="duel-setup-card">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">⚔️</span>
+                    <div>
+                        <h2 class="font-title text-2xl sm:text-3xl text-[#7E22CE] leading-tight">Đấu Phép Đối Kháng</h2>
+                        <p class="text-[11px] font-bold text-[#7A3E54]">Chia đôi màn hình ngang • Đấu phép kéo co năng lượng qua 8 dạng bài tập!</p>
+                    </div>
+                </div>
+                <button type="button" onclick="DuelMode.closeSetup()" class="duel-top-btn">✕ Đóng</button>
+            </div>
+
+            <div class="duel-setup-grid">
+                <!-- Cột Trái: Đối thủ, Đội hình, Kiểu đấu, Tập viết & Độ dài -->
+                <div class="flex flex-col gap-2.5">
+                    <div class="duel-setup-section">
+                        <div class="duel-sec-title"><span>1. Chọn đối thủ bên phải (Phù Thủy):</span></div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" id="duelOptOpp_ai" onclick="DuelMode.setPendingOption('opponentMode', 'ai')" class="duel-opt-btn">
+                                🤖 Đấu với Máy<br><span class="text-[10px] font-semibold opacity-80">Phù Thủy AI tự giải</span>
+                            </button>
+                            <button type="button" id="duelOptOpp_pvp" onclick="DuelMode.setPendingOption('opponentMode', 'pvp')" class="duel-opt-btn">
+                                👨‍👩‍👧 Chơi với Cha Mẹ<br><span class="text-[10px] font-semibold opacity-80">2 người trên 1 màn hình</span>
+                            </button>
+                        </div>
+                        <div id="duelAISpeedRow" class="flex flex-col gap-1.5">
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" id="duelOptAISpeed_easy" onclick="DuelMode.setPendingOption('aiSpeed', 'easy')" class="duel-opt-btn">🌱 Dễ</button>
+                                <button type="button" id="duelOptAISpeed_medium" onclick="DuelMode.setPendingOption('aiSpeed', 'medium')" class="duel-opt-btn">⚡ Vừa</button>
+                                <button type="button" id="duelOptAISpeed_hard" onclick="DuelMode.setPendingOption('aiSpeed', 'hard')" class="duel-opt-btn">🔥 Khó</button>
+                            </div>
+                            <div id="duelAISpeedDesc" class="duel-hint-box">Phù Thủy giải vừa nhịp, trận kéo co cân tài cân sức</div>
+                        </div>
+                    </div>
+
+                    <div class="duel-setup-section">
+                        <div class="duel-sec-title"><span>2. Chọn đội hình bên trái (1 hoặc 2 người):</span></div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="duelOptHero_princess" onclick="DuelMode.setPendingOption('heroLineup', 'princess')" class="duel-opt-btn">
+                                👸<br>Công Chúa
+                            </button>
+                            <button type="button" id="duelOptHero_prince" onclick="DuelMode.setPendingOption('heroLineup', 'prince')" class="duel-opt-btn">
+                                🤴<br>Hoàng Tử
+                            </button>
+                            <button type="button" id="duelOptHero_both" onclick="DuelMode.setPendingOption('heroLineup', 'both')" class="duel-opt-btn">
+                                👸🤴<br>Cả 2 người
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="duel-setup-section">
+                        <div class="duel-sec-title"><span>3. Kiểu thi đấu bài tập:</span></div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="duelOptFormat_parallel" onclick="DuelMode.setPendingOption('battleFormat', 'parallel')" class="duel-opt-btn">⚡ Song song</button>
+                            <button type="button" id="duelOptFormat_shared" onclick="DuelMode.setPendingOption('battleFormat', 'shared')" class="duel-opt-btn">🎯 Chung câu</button>
+                            <button type="button" id="duelOptFormat_turn" onclick="DuelMode.setPendingOption('battleFormat', 'turn')" class="duel-opt-btn">🔄 Luân phiên</button>
+                        </div>
+                        <div id="duelFormatDesc" class="duel-hint-box">Mỗi bên 1 bài tập riêng, giải cùng lúc!</div>
+
+                        <button type="button" id="duelOptTracingToggle" onclick="DuelMode.togglePendingTracing()"
+                            class="duel-opt-btn flex items-center justify-between gap-2 text-left">
+                            <span>✍️ Bước Tập Viết Số sau khi giải</span>
+                            <span id="duelOptTracingPill" class="duel-pill-off">Đang Tắt</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cột Phải: Độ dài kéo co, Phạm vi số & Chọn 8 dạng bài tập -->
+                <div class="flex flex-col gap-2.5">
+                    <div class="duel-setup-section">
+                        <div class="duel-sec-title"><span>4. Độ dài kéo co năng lượng:</span></div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="duelOptWin_3" onclick="DuelMode.setPendingOption('winSteps', 3)" class="duel-opt-btn">⚡ Nhanh (3)</button>
+                            <button type="button" id="duelOptWin_5" onclick="DuelMode.setPendingOption('winSteps', 5)" class="duel-opt-btn">⭐ Chuẩn (5)</button>
+                            <button type="button" id="duelOptWin_7" onclick="DuelMode.setPendingOption('winSteps', 7)" class="duel-opt-btn">👑 Kịch tính (7)</button>
+                        </div>
+                    </div>
+
+                    <div class="duel-setup-section">
+                        <div class="duel-sec-title"><span>5. Phạm vi chữ số (1–10):</span></div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" id="duelOptLevel_1-5" onclick="DuelMode.setPendingOption('levelKey', '1-5')" class="duel-opt-btn font-num">1–5</button>
+                            <button type="button" id="duelOptLevel_5-10" onclick="DuelMode.setPendingOption('levelKey', '5-10')" class="duel-opt-btn font-num">5–10</button>
+                            <button type="button" id="duelOptLevel_1-10" onclick="DuelMode.setPendingOption('levelKey', '1-10')" class="duel-opt-btn font-num">1–10</button>
+                            <button type="button" id="duelOptLevel_custom" onclick="DuelMode.setPendingOption('levelKey', 'custom')" class="duel-opt-btn">🎯 Chọn</button>
+                        </div>
+                        <div id="duelCustomNumWrap" class="hidden">
+                            <div id="duelCustomNumStrip" class="duel-num-strip"></div>
+                        </div>
+                    </div>
+
+                    <div class="duel-setup-section">
+                        <div class="duel-sec-title">
+                            <span>6. Dạng bài tập đối kháng:</span>
+                            <span id="duelModesCountBadge" class="duel-pill-on">8/8 dạng</span>
+                        </div>
+                        <button type="button" id="duelOptMode_all" onclick="DuelMode.selectAllPendingModes()" class="duel-opt-btn">
+                            🎲 Trộn tất cả 8 dạng bài tập
+                        </button>
+                        <div class="duel-modes-grid">
+                            <button type="button" id="duelOptMode_classic" onclick="DuelMode.togglePendingMode('classic')" class="duel-opt-btn duel-mode-item-btn">🍎 Đếm hình cơ bản</button>
+                            <button type="button" id="duelOptMode_ten_frame_count" onclick="DuelMode.togglePendingMode('ten_frame_count')" class="duel-opt-btn duel-mode-item-btn">🟩 Đếm Khung 10 ô</button>
+                            <button type="button" id="duelOptMode_ten_frame_make" onclick="DuelMode.togglePendingMode('ten_frame_make')" class="duel-opt-btn duel-mode-item-btn">🥕 Thêm Khung 10 ô</button>
+                            <button type="button" id="duelOptMode_make_quantity" onclick="DuelMode.togglePendingMode('make_quantity')" class="duel-opt-btn duel-mode-item-btn">🌸 Tạo &amp; Tô số lượng</button>
+                            <button type="button" id="duelOptMode_scene_count" onclick="DuelMode.togglePendingMode('scene_count')" class="duel-opt-btn duel-mode-item-btn">🏡 Tìm trong tranh</button>
+                            <button type="button" id="duelOptMode_compare_more_less" onclick="DuelMode.togglePendingMode('compare_more_less')" class="duel-opt-btn duel-mode-item-btn">⚖️ So sánh Nhiều–Ít</button>
+                            <button type="button" id="duelOptMode_order_sequence" onclick="DuelMode.togglePendingMode('order_sequence')" class="duel-opt-btn duel-mode-item-btn">🚗 Thứ tự &amp; Dãy số</button>
+                            <button type="button" id="duelOptMode_position_spatial" onclick="DuelMode.togglePendingMode('position_spatial')" class="duel-opt-btn duel-mode-item-btn">🧭 Vị trí không gian</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="duel-setup-footer">
+                <button type="button" onclick="DuelMode.closeSetup()" class="duel-top-btn px-4 py-2">Để sau</button>
+                <button type="button" onclick="DuelMode.confirmAndStart()"
+                    class="duel-entry-btn flex-1 py-2.5 px-4 rounded-2xl text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+                    <span id="duelStartBtnText">⚔️ Bắt đầu Đấu Phép!</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL CHIẾN THẮNG ĐỐI KHÁNG ================= -->
+    <div id="duelVictoryModal" class="duel-modal-backdrop hidden">
+        <div class="duel-victory-card">
+            <div id="duelWinBadge" class="inline-flex items-center gap-1.5 px-4 py-1 rounded-2xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-2 border-white text-xl shadow-md">
+                🏆 👸🤴 ✨
+            </div>
+            <h2 id="duelWinTitle" class="font-title text-3xl text-[#ff3b6b] mt-1">Công Chúa &amp; Hoàng Tử Thắng!</h2>
+            <div id="duelWinArt" class="duel-win-art"></div>
+            <p id="duelWinSubtitle" class="text-xs sm:text-sm font-bold text-[#6D2E46] leading-snug"></p>
+
+            <div class="duel-win-stats">
+                <div id="duelWinStatLeft" class="duel-win-stat-box"></div>
+                <div id="duelWinStatRight" class="duel-win-stat-box duel-win-stat-box-witch"></div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button type="button" onclick="DuelMode.startMatch()"
+                    class="btn-candy-green w-full py-2.5 px-4 rounded-2xl text-white font-bold text-sm sm:text-base">
+                    ⚔️ Đấu lại ngay!
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="DuelMode.openSetup(true)"
+                        class="duel-top-btn duel-top-btn-purple py-2">
+                        ⚙️ Đổi luật đấu
+                    </button>
+                    <button type="button" onclick="DuelMode.exitToAdventure()"
+                        class="duel-top-btn py-2">
+                        🏰 Về Phiêu lưu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Mã nguồn trò chơi tách mô-đun gọn gàng, tải song song không chặn hiển thị -->
     <script src="./js/data.js" defer></script>
-    <script src="./js/audio.js" defer></script>
+    <script src="./js/audio.js?v=duel1" defer></script>
     <script src="./js/tracing.js" defer></script>
     <script src="./js/exercises.js" defer></script>
     <script src="./js/game.js" defer></script>
+    <script src="./js/duel.js?v=duel1" defer></script>
 </body>
 </html>
