@@ -1,24 +1,49 @@
 /* =========================================================================
  * CHẾ ĐỘ ĐỐI KHÁNG CHIA ĐÔI MÀN HÌNH (DUEL MODE — MÀN HÌNH NGANG)
- * - Trái: Phe Chính Diện (Công Chúa / Hoàng Tử / Cả 2 Công Chúa & Hoàng Tử)
- * - Phải: Phe Phù Thủy (Cô Phù Thủy Kẹo Tím — Người chơi 2 hoặc Máy AI)
+ * - Tự do chọn 1 hoặc 2 nhân vật cho CẢ HAI BÊN Trái & Phải (không trùng nhau)
+ * - 5 nhân vật đấu phép: Công Chúa, Hoàng Tử, Phù Thủy, Mèo Con, Chó Con
+ * - Bên phải có thể do Máy AI (3 tốc độ) hoặc Người chơi 2 điều khiển
  * - Tận dụng đầy đủ 8 dạng bài tập hiện có + Tùy chọn Bật/Tắt Tập viết số
  * - 3 kiểu thi đấu: Song song độc lập | Chung 1 câu hỏi | Luân phiên từng lượt
  * - Cơ chế phân thắng bại: Đấu phép thuật — Kéo co cột năng lượng
  * ========================================================================= */
 
-const DUEL_HERO_LINEUPS = {
+const DUEL_CHAR_ORDER = ['princess', 'prince', 'witch', 'cat', 'dog'];
+
+const DUEL_CHARACTERS = {
     princess: {
         key: 'princess',
         name: 'Công Chúa',
         shortName: 'Công Chúa',
         emoji: '👸',
-        themeClass: 'duel-hero-pink',
-        beamGrad: 'linear-gradient(90deg, #ff3b6b 0%, #ff7597 58%, #ffd166 100%)',
+        icon: '💖',
+        faces: 'right',
+        themeClass: 'duel-theme-pink',
+        accentColor: '#ff3b6b',
+        borderColor: '#ff5c8a',
+        softBg: '#fff0f6',
+        arenaTint: '#ffd6e8',
+        beamColorStart: '#ff3b6b',
+        beamColorMid: '#ff7597',
+        beamColorTip: '#ffd166',
         beamGlow: 'rgba(255, 92, 138, 0.72)',
-        projectiles: ['💖', '🌟', '✨'],
-        winTitle: 'Công Chúa Chiến Thắng!',
-        winSpeech: 'Hoan hô! Công Chúa đã đẩy lùi bùa phép của Cô Phù Thủy rồi! Giỏi quá!',
+        gaugeStart: '#ff5c8a',
+        gaugeEnd: '#fbbf24',
+        projectiles: ['💖', '🌟', '✨', '👑'],
+        companionPriority: ['cat', 'prince', 'dog', 'witch'],
+        readyQuote: 'Sẵn sàng đấu phép! ✨',
+        castQuotes: [
+            'Tia sao lấp lánh! ✨',
+            'Chưởng cầu vồng hồng! 🌈',
+            'Phép thuật trái tim! 💖',
+            'Công Chúa ra chiêu! 👑'
+        ],
+        oopsQuotes: [
+            'Ối! Nhầm xíu rồi~ 😮',
+            'Để Công Chúa đếm lại nhé! ✨',
+            'Hihi! Chưa trúng rồi~ 💖'
+        ],
+        winBubble: 'Chiến thắng rồi! Hoan hô! 🏆✨',
         tracingColors: {
             upcomingOuter: '#FFE3EC',
             upcomingInner: '#FFF9FB',
@@ -39,12 +64,34 @@ const DUEL_HERO_LINEUPS = {
         name: 'Hoàng Tử',
         shortName: 'Hoàng Tử',
         emoji: '🤴',
-        themeClass: 'duel-hero-blue',
-        beamGrad: 'linear-gradient(90deg, #1d4ed8 0%, #38bdf8 58%, #ffd166 100%)',
+        icon: '⚡',
+        faces: 'right',
+        themeClass: 'duel-theme-blue',
+        accentColor: '#2563eb',
+        borderColor: '#3b82f6',
+        softBg: '#eff6ff',
+        arenaTint: '#dbeafe',
+        beamColorStart: '#1d4ed8',
+        beamColorMid: '#38bdf8',
+        beamColorTip: '#ffd166',
         beamGlow: 'rgba(59, 130, 246, 0.72)',
-        projectiles: ['💙', '⚡', '🌟'],
-        winTitle: 'Hoàng Tử Chiến Thắng!',
-        winSpeech: 'Hoan hô! Hoàng Tử đã chiến thắng phép thuật của Cô Phù Thủy rồi! Xuất sắc!',
+        gaugeStart: '#2563eb',
+        gaugeEnd: '#38bdf8',
+        projectiles: ['💙', '⚡', '🌟', '🛡️'],
+        companionPriority: ['dog', 'princess', 'cat', 'witch'],
+        readyQuote: 'Quyền trượng sẵn sàng! ⚡',
+        castQuotes: [
+            'Quyền trượng tia chớp! ⚡',
+            'Ánh sáng hoàng gia! 💙',
+            'Ngôi sao dũng cảm! 🌟',
+            'Hoàng Tử tung chưởng! 🛡️'
+        ],
+        oopsQuotes: [
+            'Ái chà! Nhầm chút xíu! 😮',
+            'Hoàng Tử đếm lại ngay đây! ⚡',
+            'Suýt nữa thì trúng! 💙'
+        ],
+        winBubble: 'Hoàng Tử chiến thắng rồi! 🏆⚡',
         tracingColors: {
             upcomingOuter: '#DBEAFE',
             upcomingInner: '#F8FBFF',
@@ -60,54 +107,253 @@ const DUEL_HERO_LINEUPS = {
             confetti: ['#3B82F6', '#FFD166', '#34D399', '#60A5FA', '#F59E0B']
         }
     },
-    both: {
-        key: 'both',
-        name: 'Công Chúa & Hoàng Tử',
-        shortName: 'Công Chúa & Hoàng Tử',
-        emoji: '👸🤴',
-        themeClass: 'duel-hero-royal',
-        beamGrad: 'linear-gradient(90deg, #ff3b6b 0%, #ffd166 48%, #38bdf8 100%)',
-        beamGlow: 'rgba(255, 183, 3, 0.78)',
-        projectiles: ['💖', '🌟', '💙', '👑'],
-        winTitle: 'Công Chúa & Hoàng Tử Thắng!',
-        winSpeech: 'Hoan hô! Công Chúa và Hoàng Tử hợp lực chiến thắng Cô Phù Thủy rồi! Siêu tuyệt vời!',
+    witch: {
+        key: 'witch',
+        name: 'Phù Thủy',
+        shortName: 'Phù Thủy',
+        emoji: '🧙‍♀️',
+        icon: '🔮',
+        faces: 'left',
+        themeClass: 'duel-theme-purple',
+        accentColor: '#7e22ce',
+        borderColor: '#a855f7',
+        softBg: '#faf5ff',
+        arenaTint: '#e9d5ff',
+        beamColorStart: '#6b21a8',
+        beamColorMid: '#a855f7',
+        beamColorTip: '#e879f9',
+        beamGlow: 'rgba(168, 85, 247, 0.72)',
+        gaugeStart: '#7e22ce',
+        gaugeEnd: '#c084fc',
+        projectiles: ['🔮', '✨', '💜', '🍬'],
+        companionPriority: ['cat', 'dog', 'princess', 'prince'],
+        readyQuote: 'Hihi! Thử tài xem nào~ 🔮',
+        castQuotes: [
+            'Úm ba la kẹo tím! 🔮',
+            'Phép thuật xoáy lốc! ✨',
+            'Hihi! Xem chiêu này nhé~ 💜',
+            'Kéo năng lượng về đây! 🍬'
+        ],
+        oopsQuotes: [
+            'Ối! Nhầm phép rồi~ 😮',
+            'Ủa? Để cô đếm lại nào~ 🔮',
+            'Hihi! Xịt phép mất tiêu~ ✨'
+        ],
+        winBubble: 'Hihi! Phù Thủy thắng keo này! 🔮🏆',
         tracingColors: {
-            upcomingOuter: '#FFE3EC',
-            upcomingInner: '#FFFDF9',
-            upcomingDash: '#F59E0B',
+            upcomingOuter: '#EDE9FE',
+            upcomingInner: '#FAF5FF',
+            upcomingDash: '#C084FC',
+            activeOuter: '#DDD6FE',
+            activeInner: '#FFFFFF',
+            activeDash: '#9333EA',
+            strokeMain: '#7E22CE',
+            strokeCore: '#FAF5FF',
+            strokeCoreActive: '#F3E8FF',
+            strokeGlow: '#A855F7',
+            particles: ['#C084FC', '#FDE047', '#E879F9', '#A855F7', '#F472B6'],
+            confetti: ['#A855F7', '#FDE047', '#EC4899', '#38BDF8', '#C084FC']
+        }
+    },
+    cat: {
+        key: 'cat',
+        name: 'Mèo Con',
+        shortName: 'Mèo Con',
+        emoji: '🐱',
+        icon: '🐾',
+        faces: 'right',
+        themeClass: 'duel-theme-teal',
+        accentColor: '#0d9488',
+        borderColor: '#14b8a6',
+        softBg: '#f0fdfa',
+        arenaTint: '#ccfbf1',
+        beamColorStart: '#0f766e',
+        beamColorMid: '#2dd4bf',
+        beamColorTip: '#fef08a',
+        beamGlow: 'rgba(20, 184, 166, 0.72)',
+        gaugeStart: '#0d9488',
+        gaugeEnd: '#2dd4bf',
+        projectiles: ['🐾', '🐟', '✨', '🎀'],
+        companionPriority: ['princess', 'dog', 'witch', 'prince'],
+        readyQuote: 'Meo meo! Sẵn sàng nào! 🐾',
+        castQuotes: [
+            'Meo meo! Chưởng vuốt sao! 🐾',
+            'Phép thuật mèo con! 🐱',
+            'Nhanh như mèo nào! ✨',
+            'Tia cá sao lấp lánh! 🐟'
+        ],
+        oopsQuotes: [
+            'Meo~ Đếm nhầm mất tiêu! 🐱',
+            'Khoan đã, Mèo đếm lại nhé~ 🐾',
+            'Meo ối! Xịt phép rồi~ ✨'
+        ],
+        winBubble: 'Meo meo! Mèo Con thắng rồi! 🏆🐾',
+        tracingColors: {
+            upcomingOuter: '#CCFBF1',
+            upcomingInner: '#F0FDFA',
+            upcomingDash: '#5EEAD4',
+            activeOuter: '#99F6E4',
+            activeInner: '#FFFFFF',
+            activeDash: '#14B8A6',
+            strokeMain: '#0D9488',
+            strokeCore: '#F0FDFA',
+            strokeCoreActive: '#CCFBF1',
+            strokeGlow: '#14B8A6',
+            particles: ['#2DD4BF', '#FFD166', '#FF85A8', '#34D399', '#38BDF8'],
+            confetti: ['#14B8A6', '#FFD166', '#FF85A8', '#34D399', '#38BDF8']
+        }
+    },
+    dog: {
+        key: 'dog',
+        name: 'Chó Con',
+        shortName: 'Chó Con',
+        emoji: '🐶',
+        icon: '🦴',
+        faces: 'right',
+        themeClass: 'duel-theme-amber',
+        accentColor: '#ea580c',
+        borderColor: '#f59e0b',
+        softBg: '#fffbeb',
+        arenaTint: '#fde68a',
+        beamColorStart: '#ea580c',
+        beamColorMid: '#f59e0b',
+        beamColorTip: '#fef08a',
+        beamGlow: 'rgba(245, 158, 11, 0.76)',
+        gaugeStart: '#ea580c',
+        gaugeEnd: '#fbbf24',
+        projectiles: ['🦴', '🐾', '⭐', '☀️'],
+        companionPriority: ['prince', 'cat', 'princess', 'witch'],
+        readyQuote: 'Gâu gâu! Đấu phép thôi! 🦴',
+        castQuotes: [
+            'Gâu gâu! Siêu phép cún con! 🐶',
+            'Chưởng xương vàng! 🦴',
+            'Vẫy đuôi tung phép nào! 🐾',
+            'Tia nắng mặt trời! ☀️'
+        ],
+        oopsQuotes: [
+            'Gâu ối! Nhầm chút xíu thôi! 🐶',
+            'Để Cún Con đếm lại nào! 🦴',
+            'Gâu~ Suýt nữa trúng rồi! ⭐'
+        ],
+        winBubble: 'Gâu gâu! Chó Con thắng rồi! 🏆🦴',
+        tracingColors: {
+            upcomingOuter: '#FEF3C7',
+            upcomingInner: '#FFFDF5',
+            upcomingDash: '#FCD34D',
             activeOuter: '#FDE68A',
             activeInner: '#FFFFFF',
-            activeDash: '#FF5C8A',
-            strokeMain: '#EC4899',
+            activeDash: '#F59E0B',
+            strokeMain: '#EA580C',
             strokeCore: '#FFFBEB',
             strokeCoreActive: '#FEF3C7',
             strokeGlow: '#F59E0B',
-            particles: ['#FFD166', '#FF5C8A', '#3B82F6', '#34D399', '#F59E0B'],
-            confetti: ['#FF5C8A', '#3B82F6', '#FFD166', '#34D399', '#C084FC']
+            particles: ['#F59E0B', '#FDE047', '#FB923C', '#34D399', '#38BDF8'],
+            confetti: ['#F59E0B', '#F97316', '#FDE047', '#34D399', '#38BDF8']
         }
     }
 };
 
-const DUEL_WITCH_TRACING_COLORS = {
-    upcomingOuter: '#EDE9FE',
-    upcomingInner: '#FAF5FF',
-    upcomingDash: '#C084FC',
-    activeOuter: '#DDD6FE',
-    activeInner: '#FFFFFF',
-    activeDash: '#9333EA',
-    strokeMain: '#7E22CE',
-    strokeCore: '#FAF5FF',
-    strokeCoreActive: '#F3E8FF',
-    strokeGlow: '#A855F7',
-    particles: ['#C084FC', '#FDE047', '#E879F9', '#A855F7', '#F472B6'],
-    confetti: ['#A855F7', '#FDE047', '#EC4899', '#38BDF8', '#C084FC']
-};
+function sanitizeDuelTeams(leftTeam, rightTeam) {
+    const cleanOne = (arr) => {
+        const list = Array.isArray(arr) ? arr : (typeof arr === 'string' ? [arr] : []);
+        const out = [];
+        for (const k of list) {
+            if (DUEL_CHARACTERS[k] && !out.includes(k) && out.length < 2) {
+                out.push(k);
+            }
+        }
+        return out;
+    };
+
+    let left = cleanOne(leftTeam);
+    let right = cleanOne(rightTeam);
+
+    if (!left.length) {
+        const fallbackL = DUEL_CHAR_ORDER.find(k => !right.includes(k)) || 'princess';
+        left = [fallbackL];
+    }
+    // Đảm bảo hai bên tuyệt đối không trùng nhân vật
+    right = right.filter(k => !left.includes(k));
+    if (!right.length) {
+        const fallbackR = DUEL_CHAR_ORDER.find(k => !left.includes(k)) || 'prince';
+        right = [fallbackR];
+    }
+    return { leftTeam: left, rightTeam: right };
+}
+
+function buildDuelTeamInfo(teamKeys, side = 'left') {
+    const keys = (Array.isArray(teamKeys) ? teamKeys : [teamKeys])
+        .filter(k => DUEL_CHARACTERS[k])
+        .slice(0, 2);
+    if (!keys.length) keys.push(side === 'right' ? 'prince' : 'princess');
+
+    const primary = DUEL_CHARACTERS[keys[0]];
+    const secondary = keys[1] ? DUEL_CHARACTERS[keys[1]] : null;
+    const isDuo = Boolean(secondary);
+    const dir = side === 'right' ? '270deg' : '90deg';
+
+    const beamGrad = isDuo
+        ? `linear-gradient(${dir}, ${primary.beamColorStart} 0%, ${secondary.beamColorMid} 54%, ${primary.beamColorTip} 100%)`
+        : `linear-gradient(${dir}, ${primary.beamColorStart} 0%, ${primary.beamColorMid} 58%, ${primary.beamColorTip} 100%)`;
+
+    const gaugeGrad = isDuo
+        ? `linear-gradient(${dir}, ${primary.gaugeStart} 0%, ${secondary.gaugeEnd} 100%)`
+        : `linear-gradient(${dir}, ${primary.gaugeStart} 0%, ${primary.gaugeEnd} 100%)`;
+
+    const projectiles = isDuo
+        ? [
+            primary.projectiles[0],
+            secondary.projectiles[0],
+            primary.projectiles[1],
+            secondary.projectiles[1],
+            primary.projectiles[2]
+        ]
+        : [...primary.projectiles];
+
+    const castQuotes = isDuo
+        ? [
+            ...primary.castQuotes.slice(0, 2),
+            ...secondary.castQuotes.slice(0, 2),
+            'Hợp lực siêu mạnh! 🌟'
+        ]
+        : [...primary.castQuotes];
+
+    const oopsQuotes = isDuo
+        ? [...primary.oopsQuotes.slice(0, 2), ...secondary.oopsQuotes.slice(0, 2)]
+        : [...primary.oopsQuotes];
+
+    return {
+        keys,
+        primary,
+        secondary,
+        isDuo,
+        emoji: isDuo ? `${primary.emoji}${secondary.emoji}` : primary.emoji,
+        icon: primary.icon,
+        shortName: isDuo ? `${primary.shortName} & ${secondary.shortName}` : primary.shortName,
+        displayName: isDuo ? `${primary.name} & ${secondary.name}` : primary.name,
+        speechName: isDuo ? `${primary.name} và ${secondary.name}` : primary.name,
+        themeClass: primary.themeClass,
+        accentColor: primary.accentColor,
+        borderColor: primary.borderColor,
+        softBg: primary.softBg,
+        arenaTint: primary.arenaTint,
+        beamGrad,
+        beamGlow: primary.beamGlow,
+        gaugeGrad,
+        projectiles,
+        tracingColors: primary.tracingColors,
+        readyQuote: isDuo ? `${primary.shortName} & ${secondary.shortName} sẵn sàng! ✨` : primary.readyQuote,
+        castQuotes,
+        oopsQuotes,
+        winBubble: isDuo ? 'Hợp lực chiến thắng! Hoan hô! 🏆✨' : primary.winBubble
+    };
+}
 
 const DUEL_AI_SPEEDS = {
     easy: {
         key: 'easy',
         label: '🌱 Dễ',
-        desc: 'Phù Thủy giải chậm rãi, đôi lúc nhầm nhẹ cho bé dễ thắng',
+        desc: 'Máy AI giải chậm rãi, đôi lúc nhầm nhẹ cho bé dễ thắng',
         solveMinMs: 8500,
         solveMaxMs: 12500,
         traceMs: 4400,
@@ -118,7 +364,7 @@ const DUEL_AI_SPEEDS = {
     medium: {
         key: 'medium',
         label: '⚡ Vừa',
-        desc: 'Phù Thủy giải vừa nhịp, trận kéo co cân tài cân sức',
+        desc: 'Máy AI giải vừa nhịp, trận kéo co cân tài cân sức',
         solveMinMs: 5600,
         solveMaxMs: 8400,
         traceMs: 3200,
@@ -129,7 +375,7 @@ const DUEL_AI_SPEEDS = {
     hard: {
         key: 'hard',
         label: '🔥 Khó',
-        desc: 'Phù Thủy siêu nhanh và chính xác — thử thách gay cấn!',
+        desc: 'Máy AI siêu nhanh và chính xác — thử thách gay cấn!',
         solveMinMs: 3600,
         solveMaxMs: 5600,
         traceMs: 2200,
@@ -159,26 +405,6 @@ const DUEL_BATTLE_FORMATS = {
         desc: 'Hai bên thay phiên nhau ra chiêu! Đúng nhanh trong vạch sao vàng tung Siêu Phép +2, sai sẽ mất lượt!'
     }
 };
-
-const DUEL_HERO_CAST_QUOTES = [
-    'Tia sao phép thuật! ✨',
-    'Chưởng cầu vồng! 🌈',
-    'Đẩy lùi Phù Thủy nào! 🌟',
-    'Hợp lực siêu mạnh! 💖'
-];
-
-const DUEL_WITCH_CAST_QUOTES = [
-    'Úm ba la kẹo tím! 🔮',
-    'Phép thuật xoáy lốc! ✨',
-    'Hihi! Xem chiêu này nhé~ 💜',
-    'Kéo năng lượng về đây! 🍬'
-];
-
-const DUEL_WITCH_OOPS_QUOTES = [
-    'Ối! Nhầm phép rồi~ 😮',
-    'Ủa? Để cô đếm lại nào~ 🔮',
-    'Hihi! Xịt phép mất tiêu~ ✨'
-];
 
 /* =========================================================================
  * BỘ SINH SỐ NGẪU NHIÊN CÓ HẠT GIỐNG (ĐẢM BẢO ĐỀ CHUNG GIỐNG HỆT 2 BÊN)
@@ -217,18 +443,20 @@ function duelPickDistinctDistractors(targetNum, poolNums, neededCount, seed) {
 }
 
 /* =========================================================================
- * NHÂN VẬT SVG RIÊNG CHO SÂN ĐẤU ĐỐI KHÁNG (ID ĐỘC LẬP, KHÔNG XUNG ĐỘT)
+ * NHÂN VẬT SVG RIÊNG CHO SÂN ĐẤU ĐỐI KHÁNG (5 NHÂN VẬT — ID ĐỘC LẬP)
  * ========================================================================= */
-function buildDuelPrincessSVG() {
+function buildDuelPrincessSVG(idPrefix = 'duel') {
+    const dressId = `duelPrDress_${idPrefix}`;
+    const crownId = `duelPrCrown_${idPrefix}`;
     return `
         <svg viewBox="0 0 138 144" class="duel-char-svg">
             <defs>
-                <linearGradient id="duelPrDress" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="${dressId}" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#FF9EB5"/>
                     <stop offset="55%" stop-color="#FF5C8A"/>
                     <stop offset="100%" stop-color="#E11D48"/>
                 </linearGradient>
-                <linearGradient id="duelPrCrown" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="${crownId}" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#FFF3B0"/>
                     <stop offset="100%" stop-color="#F59E0B"/>
                 </linearGradient>
@@ -246,7 +474,7 @@ function buildDuelPrincessSVG() {
                 <line x1="72" y1="110" x2="74" y2="125" stroke="#FFE0BD" stroke-width="7" stroke-linecap="round"/>
                 <!-- Váy công chúa bồng bềnh -->
                 <path d="M 48 80 Q 28 106 28 118 Q 64 126 98 117 Q 92 102 78 80 Z"
-                    fill="url(#duelPrDress)" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+                    fill="url(#${dressId})" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
                 <path d="M 47 82 Q 63 87 79 82" fill="none" stroke="#FFD166" stroke-width="4.5" stroke-linecap="round"/>
                 <!-- Áo công chúa -->
                 <path d="M 49 66 Q 63 62 77 66 L 78 82 Q 63 86 48 82 Z"
@@ -282,7 +510,7 @@ function buildDuelPrincessSVG() {
                 <!-- Vương miện vàng -->
                 <g transform="translate(64, 24)">
                     <polygon points="-14,5 -16,-8 -5,-2 0,-14 5,-2 16,-8 14,5"
-                        fill="url(#duelPrCrown)" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/>
+                        fill="url(#${crownId})" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/>
                     <circle cx="0" cy="-4.5" r="2.7" fill="#FF3B6B"/>
                     <circle cx="-8.5" cy="-1.5" r="1.8" fill="#38BDF8"/>
                     <circle cx="8.5" cy="-1.5" r="1.8" fill="#38BDF8"/>
@@ -292,16 +520,18 @@ function buildDuelPrincessSVG() {
     `;
 }
 
-function buildDuelPrinceSVG() {
+function buildDuelPrinceSVG(idPrefix = 'duel') {
+    const tunicId = `duelPcTunic_${idPrefix}`;
+    const crownId = `duelPcCrown_${idPrefix}`;
     return `
         <svg viewBox="0 0 138 144" class="duel-char-svg">
             <defs>
-                <linearGradient id="duelPcTunic" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="${tunicId}" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#60A5FA"/>
                     <stop offset="55%" stop-color="#2563EB"/>
                     <stop offset="100%" stop-color="#1D4ED8"/>
                 </linearGradient>
-                <linearGradient id="duelPcCrown" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="${crownId}" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#FFF3B0"/>
                     <stop offset="100%" stop-color="#F59E0B"/>
                 </linearGradient>
@@ -323,7 +553,7 @@ function buildDuelPrinceSVG() {
                     fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
                 <path d="M 45 105 Q 64 111 83 105" fill="none" stroke="#FFD166" stroke-width="2.6" stroke-linecap="round"/>
                 <path d="M 49 66 Q 64 62 79 66 L 80 86 Q 64 90 48 86 Z"
-                    fill="url(#duelPcTunic)" stroke="#FFFFFF" stroke-width="1.8"/>
+                    fill="url(#${tunicId})" stroke="#FFFFFF" stroke-width="1.8"/>
                 <path d="M 48 85 Q 64 89 80 85" fill="none" stroke="#FFD166" stroke-width="4.5" stroke-linecap="round"/>
                 <rect x="60.5" y="82.5" width="7" height="5.5" rx="1.4" fill="#FFF3B0" stroke="#D97706" stroke-width="1.2"/>
                 <!-- Tay trái -->
@@ -354,7 +584,7 @@ function buildDuelPrinceSVG() {
                 <!-- Vương miện Hoàng Tử -->
                 <g transform="translate(64, 23)">
                     <polygon points="-14,5 -16,-8 -5,-2 0,-14 5,-2 16,-8 14,5"
-                        fill="url(#duelPcCrown)" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/>
+                        fill="url(#${crownId})" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/>
                     <circle cx="0" cy="-4.5" r="2.7" fill="#2563EB"/>
                     <circle cx="-8.5" cy="-1.5" r="1.8" fill="#FF5C77"/>
                     <circle cx="8.5" cy="-1.5" r="1.8" fill="#FF5C77"/>
@@ -364,31 +594,246 @@ function buildDuelPrinceSVG() {
     `;
 }
 
-function buildDuelWitchSVG() {
-    // Tái sử dụng thiết kế Cô Phù Thủy Kẹo Tím nhưng đổi tên ID gradient riêng để luôn hiển thị sắc nét
+function buildDuelWitchSVG(idPrefix = 'duel') {
+    // Tái sử dụng thiết kế Cô Phù Thủy Kẹo Tím nhưng đổi tên ID gradient riêng theo idPrefix
     if (typeof buildSceneWitchSVG === 'function') {
         return buildSceneWitchSVG()
-            .replace(/witchDressGrad/g, 'duelWitchDressGrad')
-            .replace(/witchHatGrad/g, 'duelWitchHatGrad')
-            .replace(/broomWoodGrad/g, 'duelBroomWoodGrad')
+            .replace(/witchDressGrad/g, `duelWitchDressGrad_${idPrefix}`)
+            .replace(/witchHatGrad/g, `duelWitchHatGrad_${idPrefix}`)
+            .replace(/broomWoodGrad/g, `duelBroomWoodGrad_${idPrefix}`)
             .replace('class="w-full h-auto drop-shadow-md overflow-visible"', 'class="duel-char-svg"');
     }
     return '<div class="text-5xl">🧙‍♀️</div>';
 }
 
-function buildDuelHeroActorHTML(lineupKey) {
-    if (lineupKey === 'prince') {
-        return `<div class="duel-actor-single">${buildDuelPrinceSVG()}</div>`;
+function buildDuelCatSVG(idPrefix = 'duel') {
+    const capeId = `duelCatCape_${idPrefix}`;
+    const furId = `duelCatFur_${idPrefix}`;
+    return `
+        <svg viewBox="0 0 138 144" class="duel-char-svg">
+            <defs>
+                <linearGradient id="${capeId}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#5EEAD4"/>
+                    <stop offset="55%" stop-color="#14B8A6"/>
+                    <stop offset="100%" stop-color="#0F766E"/>
+                </linearGradient>
+                <linearGradient id="${furId}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="100%" stop-color="#FFF1F6"/>
+                </linearGradient>
+            </defs>
+            <ellipse cx="64" cy="134" rx="27" ry="5.5" fill="#0F766E" opacity="0.22"/>
+            <g class="duel-char-float">
+                <!-- Đuôi mèo con cong xù vẫy phía sau -->
+                <path d="M 44 106 C 17 101 14 70 28 62 C 36 58 40 67 33 74"
+                    fill="none" stroke="#FFF9FB" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M 44 106 C 17 101 14 70 28 62"
+                    fill="none" stroke="#F9A8D4" stroke-width="4.2" stroke-linecap="round" opacity="0.72"/>
+                <!-- Áo choàng phép thuật xanh ngọc bay phía sau -->
+                <path d="M 49 77 C 28 84 22 106 28 119 C 40 122 52 116 58 106 Z"
+                    fill="url(#${capeId})" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="38" cy="105" r="2.2" fill="#FEF08A"/>
+                <circle cx="45" cy="96" r="1.7" fill="#FEF08A"/>
+                <!-- Đôi chân mèo con & đệm chân hồng -->
+                <rect x="47" y="109" width="12" height="19" rx="6" fill="#FFE8F0" stroke="#F5B8CC" stroke-width="1.5"/>
+                <rect x="67" y="109" width="12" height="19" rx="6" fill="#FFF9FB" stroke="#F5B8CC" stroke-width="1.5"/>
+                <ellipse cx="53" cy="127" rx="7.5" ry="4" fill="#FFA6C1" stroke="#FFFFFF" stroke-width="1.2"/>
+                <ellipse cx="73" cy="127" rx="7.5" ry="4" fill="#FFA6C1" stroke="#FFFFFF" stroke-width="1.2"/>
+                <!-- Thân mèo con bầu bĩnh -->
+                <ellipse cx="63" cy="97" rx="22" ry="22.5" fill="url(#${furId})" stroke="#F5B8CC" stroke-width="1.8"/>
+                <ellipse cx="65" cy="100" rx="13.5" ry="13" fill="#FFEFF5"/>
+                <!-- Tay trái mèo con -->
+                <path d="M 45 86 Q 36 93 38 100" fill="none" stroke="#FFF9FB" stroke-width="8.5" stroke-linecap="round"/>
+                <circle cx="38" cy="101" r="4.8" fill="#FFF9FB" stroke="#F5B8CC" stroke-width="1.3"/>
+                <circle cx="38" cy="101.5" r="2.1" fill="#FFA6C1"/>
+                <!-- Nơ cổ xanh ngọc & chuông vàng lấp lánh -->
+                <g transform="translate(64, 77)">
+                    <path d="M -14 -2 Q 0 4 14 -2" fill="none" stroke="#14B8A6" stroke-width="4.5" stroke-linecap="round"/>
+                    <polygon points="-3,0 -12,-6 -12,6" fill="#2DD4BF" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>
+                    <polygon points="3,0 12,-6 12,6" fill="#2DD4BF" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>
+                    <circle cx="0" cy="3" r="5" fill="#FFD166" stroke="#D97706" stroke-width="1.3"/>
+                    <circle cx="0" cy="4.2" r="1.3" fill="#92400E"/>
+                </g>
+                <!-- Tay phải cầm Đũa Phép Mèo Sao hướng sang Phải -->
+                <g class="duel-wand-arm-left">
+                    <path d="M 80 84 Q 95 79 104 66" fill="none" stroke="#FFF9FB" stroke-width="8.5" stroke-linecap="round"/>
+                    <circle cx="105" cy="65" r="5" fill="#FFF9FB" stroke="#F5B8CC" stroke-width="1.3"/>
+                    <circle cx="105" cy="65" r="2.2" fill="#FFA6C1"/>
+                    <line x1="106" y1="64" x2="123" y2="43" stroke="#14B8A6" stroke-width="3.8" stroke-linecap="round"/>
+                    <g transform="translate(124, 41)">
+                        <circle cx="0" cy="0" r="11.5" fill="#5EEAD4" opacity="0.45"/>
+                        <polygon points="0,-10.5 3,-3.2 10.5,-2.5 4.6,2.2 6.4,9.6 0,5.5 -6.4,9.6 -4.6,2.2 -10.5,-2.5 -3,-3.2"
+                            fill="#FEF08A" stroke="#0D9488" stroke-width="1.5" stroke-linejoin="round"/>
+                        <circle cx="0" cy="0.5" r="2.7" fill="#FF5C8A"/>
+                    </g>
+                </g>
+                <!-- Đầu & tai nhọn Mèo Con -->
+                <g transform="translate(64, 52)">
+                    <!-- Tai trái nhọn -->
+                    <polygon points="-21,-5 -20,-28 -4,-13" fill="#FFF9FB" stroke="#F5B8CC" stroke-width="1.8" stroke-linejoin="round"/>
+                    <polygon points="-17,-7 -16,-21 -7,-11" fill="#FF9EBB"/>
+                    <!-- Tai phải nhọn -->
+                    <polygon points="4,-13 20,-28 21,-5" fill="#FFF9FB" stroke="#F5B8CC" stroke-width="1.8" stroke-linejoin="round"/>
+                    <polygon points="7,-11 16,-21 17,-7" fill="#FF9EBB"/>
+                    <!-- Ngôi sao phép nhỏ xinh trên đầu -->
+                    <polygon points="0,-24 2,-18.5 7.5,-18 3.2,-14.5 4.5,-9 0,-12 -4.5,-9 -3.2,-14.5 -7.5,-18 -2,-18.5"
+                        fill="#2DD4BF" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/>
+                    <!-- Khuôn mặt tròn trắng mịn -->
+                    <ellipse cx="0" cy="2" rx="22.5" ry="19" fill="url(#${furId})" stroke="#F5B8CC" stroke-width="1.8"/>
+                    <!-- Vằn trán mèo con -->
+                    <path d="M 0 -14 L 0 -8 M -6 -13 L -4 -8 M 6 -13 L 4 -8" stroke="#F9A8D4" stroke-width="2.2" stroke-linecap="round"/>
+                    <!-- Má hồng -->
+                    <ellipse cx="-12.5" cy="7" rx="4.6" ry="2.6" fill="#FF85A8" opacity="0.72"/>
+                    <ellipse cx="14" cy="7" rx="4.6" ry="2.6" fill="#FF85A8" opacity="0.72"/>
+                    <!-- Mắt long lanh hướng sang phải -->
+                    <circle cx="-6.5" cy="1.5" r="3.8" fill="#134E4A"/>
+                    <circle cx="-5.3" cy="0.2" r="1.4" fill="#FFFFFF"/>
+                    <circle cx="8.5" cy="1.5" r="3.8" fill="#134E4A"/>
+                    <circle cx="9.7" cy="0.2" r="1.4" fill="#FFFFFF"/>
+                    <!-- Mũi hồng & miệng chữ ω -->
+                    <polygon points="-2,5 3.5,5 0.8,8" fill="#FF5C8A"/>
+                    <path d="M -4.8 9.2 Q -2 12.6 0.8 9.2 Q 3.6 12.6 6.4 9.2" fill="none" stroke="#9D174D" stroke-width="1.9" stroke-linecap="round"/>
+                    <!-- Râu mèo hai bên -->
+                    <path d="M -17 4 L -26 2 M -17 8 L -26 9.5" stroke="#D49AB0" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M 18 4 L 27 2 M 18 8 L 27 9.5" stroke="#D49AB0" stroke-width="1.5" stroke-linecap="round"/>
+                </g>
+            </g>
+        </svg>
+    `;
+}
+
+function buildDuelDogSVG(idPrefix = 'duel') {
+    const capeId = `duelDogCape_${idPrefix}`;
+    const furId = `duelDogFur_${idPrefix}`;
+    return `
+        <svg viewBox="0 0 138 144" class="duel-char-svg">
+            <defs>
+                <linearGradient id="${capeId}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FDBA74"/>
+                    <stop offset="55%" stop-color="#F97316"/>
+                    <stop offset="100%" stop-color="#C2410C"/>
+                </linearGradient>
+                <linearGradient id="${furId}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FDE0B0"/>
+                    <stop offset="100%" stop-color="#F2B463"/>
+                </linearGradient>
+            </defs>
+            <ellipse cx="64" cy="134" rx="27" ry="5.5" fill="#9A3412" opacity="0.22"/>
+            <g class="duel-char-float">
+                <!-- Đuôi cún con xù vẫy phía sau -->
+                <path d="M 44 105 C 20 99 18 76 31 69 C 39 65 41 75 34 82"
+                    fill="none" stroke="#F4B66E" stroke-width="11" stroke-linecap="round"/>
+                <path d="M 27 77 C 26 72 30 68 35 70"
+                    fill="none" stroke="#FFF7E6" stroke-width="5" stroke-linecap="round"/>
+                <!-- Áo choàng cam nắng bay phía sau -->
+                <path d="M 49 77 C 28 84 22 106 28 119 C 40 122 52 116 58 106 Z"
+                    fill="url(#${capeId})" stroke="#FEF3C7" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="38" cy="105" r="2.2" fill="#FEF08A"/>
+                <!-- Chân & bàn chân kem Chó Con -->
+                <rect x="47" y="109" width="12" height="19" rx="6" fill="#E8A458" stroke="#C9823A" stroke-width="1.5"/>
+                <rect x="67" y="109" width="12" height="19" rx="6" fill="#FAD29B" stroke="#C9823A" stroke-width="1.5"/>
+                <ellipse cx="53" cy="127" rx="7.8" ry="4.2" fill="#FFF7E6" stroke="#D48D44" stroke-width="1.2"/>
+                <ellipse cx="73" cy="127" rx="7.8" ry="4.2" fill="#FFF7E6" stroke="#D48D44" stroke-width="1.2"/>
+                <!-- Thân Chó Con bầu bĩnh -->
+                <ellipse cx="63" cy="97" rx="22.5" ry="22.5" fill="url(#${furId})" stroke="#D48D44" stroke-width="1.8"/>
+                <ellipse cx="65" cy="101" rx="13.5" ry="13" fill="#FFF7E6"/>
+                <!-- Tay trái cún con -->
+                <path d="M 45 86 Q 36 93 38 100" fill="none" stroke="#FAD29B" stroke-width="8.5" stroke-linecap="round"/>
+                <circle cx="38" cy="101" r="4.8" fill="#FFF7E6" stroke="#D48D44" stroke-width="1.3"/>
+                <!-- Khăn cổ cam hoàng gia & huy hiệu sao vàng -->
+                <g transform="translate(64, 77)">
+                    <path d="M -15 -2 Q 0 5 15 -2 L 8 9 Q 0 13 -8 9 Z" fill="#F97316" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+                    <circle cx="0" cy="4.5" r="5" fill="#FFD166" stroke="#B45309" stroke-width="1.3"/>
+                    <polygon points="0,1 1.1,3.5 3.8,3.7 1.7,5.3 2.3,7.9 0,6.5 -2.3,7.9 -1.7,5.3 -3.8,3.7 -1.1,3.5" fill="#FFFBEB"/>
+                </g>
+                <!-- Tay phải cầm Đũa Phép Xương Sao hướng sang Phải -->
+                <g class="duel-wand-arm-left">
+                    <path d="M 80 84 Q 95 79 104 66" fill="none" stroke="#FAD29B" stroke-width="8.5" stroke-linecap="round"/>
+                    <circle cx="105" cy="65" r="5" fill="#FFF7E6" stroke="#D48D44" stroke-width="1.3"/>
+                    <line x1="106" y1="64" x2="123" y2="43" stroke="#D97706" stroke-width="3.8" stroke-linecap="round"/>
+                    <g transform="translate(124, 41)">
+                        <circle cx="0" cy="0" r="11.5" fill="#FDE047" opacity="0.45"/>
+                        <polygon points="0,-10.5 3,-3.2 10.5,-2.5 4.6,2.2 6.4,9.6 0,5.5 -6.4,9.6 -4.6,2.2 -10.5,-2.5 -3,-3.2"
+                            fill="#FBBF24" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+                        <circle cx="0" cy="0.5" r="2.6" fill="#EA580C"/>
+                    </g>
+                </g>
+                <!-- Đầu & tai cụp Chó Con -->
+                <g transform="translate(64, 52)">
+                    <!-- Tai cụp trái -->
+                    <path d="M -17 -9 C -28 -8 -32 6 -27 18 C -23 24 -15 22 -14 13 C -13 4 -14 -4 -17 -9 Z"
+                        fill="#B86B32" stroke="#8C4B1F" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Tai cụp phải -->
+                    <path d="M 17 -9 C 28 -8 32 6 27 18 C 23 24 15 22 14 13 C 13 4 14 -4 17 -9 Z"
+                        fill="#B86B32" stroke="#8C4B1F" stroke-width="1.8" stroke-linejoin="round"/>
+                    <!-- Ngôi sao nhỏ trên đỉnh đầu -->
+                    <polygon points="0,-24 2,-18.5 7.5,-18 3.2,-14.5 4.5,-9 0,-12 -4.5,-9 -3.2,-14.5 -7.5,-18 -2,-18.5"
+                        fill="#FBBF24" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/>
+                    <!-- Khuôn mặt tròn vàng mật ong -->
+                    <ellipse cx="0" cy="2" rx="22" ry="19" fill="url(#${furId})" stroke="#D48D44" stroke-width="1.8"/>
+                    <!-- Đốm nâu đáng yêu quanh mắt trái -->
+                    <ellipse cx="-8" cy="0.5" rx="8.8" ry="7.6" fill="#C97C3A" opacity="0.62"/>
+                    <!-- Mõm kem mềm mại -->
+                    <ellipse cx="1" cy="8.5" rx="11.5" ry="8" fill="#FFF7E6"/>
+                    <!-- Chấm chân mày -->
+                    <ellipse cx="-6.5" cy="-6" rx="2.7" ry="1.4" fill="#8C4B1F" opacity="0.78"/>
+                    <ellipse cx="8.5" cy="-6" rx="2.7" ry="1.4" fill="#8C4B1F" opacity="0.78"/>
+                    <!-- Má hồng -->
+                    <ellipse cx="-12.5" cy="7.5" rx="4.2" ry="2.4" fill="#FF9E9E" opacity="0.68"/>
+                    <ellipse cx="14" cy="7.5" rx="4.2" ry="2.4" fill="#FF9E9E" opacity="0.68"/>
+                    <!-- Mắt long lanh hướng sang phải -->
+                    <circle cx="-6.5" cy="1.2" r="3.7" fill="#3B2416"/>
+                    <circle cx="-5.3" cy="0" r="1.3" fill="#FFFFFF"/>
+                    <circle cx="8.5" cy="1.2" r="3.7" fill="#3B2416"/>
+                    <circle cx="9.7" cy="0" r="1.3" fill="#FFFFFF"/>
+                    <!-- Mũi socola & lưỡi hồng vui tươi -->
+                    <ellipse cx="1" cy="5.2" rx="4.3" ry="2.9" fill="#4A2B18"/>
+                    <circle cx="-0.3" cy="4.4" r="1.05" fill="#FFFFFF" opacity="0.82"/>
+                    <ellipse cx="1" cy="12.5" rx="3" ry="3.5" fill="#FF758F" stroke="#E11D48" stroke-width="1"/>
+                    <path d="M -4.8 9.2 Q -2 12.6 1 9.4 Q 4 12.6 6.8 9.2" fill="none" stroke="#5C3620" stroke-width="1.9" stroke-linecap="round"/>
+                </g>
+            </g>
+        </svg>
+    `;
+}
+
+function buildDuelCharacterSVG(charKey, idPrefix = 'duel') {
+    switch (charKey) {
+        case 'prince':
+            return buildDuelPrinceSVG(idPrefix);
+        case 'witch':
+            return buildDuelWitchSVG(idPrefix);
+        case 'cat':
+            return buildDuelCatSVG(idPrefix);
+        case 'dog':
+            return buildDuelDogSVG(idPrefix);
+        case 'princess':
+        default:
+            return buildDuelPrincessSVG(idPrefix);
     }
-    if (lineupKey === 'both') {
-        return `
-            <div class="duel-actor-duo">
-                <div class="duel-duo-member duel-duo-back">${buildDuelPrinceSVG()}</div>
-                <div class="duel-duo-member duel-duo-front">${buildDuelPrincessSVG()}</div>
-            </div>
-        `;
+}
+
+function buildDuelTeamActorHTML(teamKeys, side = 'left', idPrefix = 'arena') {
+    const keys = (Array.isArray(teamKeys) ? teamKeys : [teamKeys]).filter(k => DUEL_CHARACTERS[k]).slice(0, 2);
+    if (!keys.length) keys.push(side === 'right' ? 'prince' : 'princess');
+
+    const renderMember = (charKey, suffix) => {
+        const cfg = DUEL_CHARACTERS[charKey] || DUEL_CHARACTERS.princess;
+        const targetFacing = side === 'right' ? 'left' : 'right';
+        const needsFlip = cfg.faces !== targetFacing;
+        const svg = buildDuelCharacterSVG(charKey, `${idPrefix}_${side}_${suffix}`);
+        return `<div class="duel-actor-visual ${needsFlip ? 'duel-actor-flip' : ''}">${svg}</div>`;
+    };
+
+    if (keys.length === 1) {
+        return `<div class="duel-actor-single">${renderMember(keys[0], '0')}</div>`;
     }
-    return `<div class="duel-actor-single">${buildDuelPrincessSVG()}</div>`;
+    return `
+        <div class="duel-actor-duo ${side === 'right' ? 'duel-actor-duo-right' : ''}">
+            <div class="duel-duo-member duel-duo-back">${renderMember(keys[1], '1')}</div>
+            <div class="duel-duo-member duel-duo-front">${renderMember(keys[0], '0')}</div>
+        </div>
+    `;
 }
 
 /* =========================================================================
@@ -497,9 +942,7 @@ class DuelTracer {
     }
 
     getColors() {
-        if (this.side === 'right') return DUEL_WITCH_TRACING_COLORS;
-        const cfg = DUEL_HERO_LINEUPS[DuelMode.settings.heroLineup] || DUEL_HERO_LINEUPS.princess;
-        return cfg.tracingColors;
+        return DuelMode.getSideTeamInfo(this.side).tracingColors;
     }
 
     open(targetNum, aiControlled = false) {
@@ -737,7 +1180,8 @@ class DuelTracer {
             if (this.completedAll) {
                 promptEl.textContent = `✨ Đã vẽ xong bùa số ${this.targetNumber}! Tung phép!`;
             } else if (this.aiControlled) {
-                promptEl.textContent = `🔮 Phù Thủy đang vẽ bùa số ${this.targetNumber}...`;
+                const aiInfo = DuelMode.getSideTeamInfo(this.side);
+                promptEl.textContent = `${aiInfo.icon} ${aiInfo.shortName} đang vẽ bùa số ${this.targetNumber}...`;
             } else if (this.dotOnlyMode) {
                 promptEl.textContent = `🟢 Tự viết số ${this.targetNumber} từ chấm xanh!`;
             } else {
@@ -971,7 +1415,8 @@ const DuelMode = {
     settings: {
         opponentMode: 'ai',          // 'ai' | 'pvp'
         aiSpeed: 'medium',           // 'easy' | 'medium' | 'hard'
-        heroLineup: 'both',          // 'princess' | 'prince' | 'both'
+        leftTeam: ['princess'],      // 1 hoặc 2 mã nhân vật (không trùng bên phải)
+        rightTeam: ['prince'],       // 1 hoặc 2 mã nhân vật (không trùng bên trái)
         battleFormat: 'parallel',    // 'parallel' | 'shared' | 'turn'
         tracingEnabled: false,       // true | false
         winSteps: 5,                 // 3 | 5 | 7
@@ -982,7 +1427,7 @@ const DuelMode = {
     pending: null,
 
     // Trạng thái trận đấu
-    energySteps: 0,                  // -winSteps (Phù Thủy thắng) .. 0 .. +winSteps (Chính Diện thắng)
+    energySteps: 0,                  // -winSteps (Bên Phải thắng) .. 0 .. +winSteps (Bên Trái thắng)
     activeTurn: 'left',              // 'left' | 'right' (cho chế độ Luân phiên)
     turnStartedAt: 0,
     turnPowerWindowMs: 6500,
@@ -1006,7 +1451,7 @@ const DuelMode = {
         right: null
     },
 
-    // Trạng thái Máy AI (Phe Phù Thủy)
+    // Trạng thái Máy AI (Điều khiển Bên Phải khi chọn Đấu với Máy)
     ai: {
         active: false,
         stage: 'idle',               // 'idle' | 'solving' | 'tracing' | 'stumble'
@@ -1023,9 +1468,10 @@ const DuelMode = {
     lastFrameTs: 0,
     beamAnimBusy: false,
     portraitTipDismissed: false,
+    setupNoticeTimer: null,
 
     /* ---------------------------------------------------------------------
-     * TIỆN ÍCH HẸN GIỜ & DỌN DẸP AN TOÀN
+     * TIỆN ÍCH HẸN GIỜ, ĐỘI HÌNH NHÂN VẬT & DỌN DẸP AN TOÀN
      * --------------------------------------------------------------------- */
     schedule(fn, delayMs) {
         const id = setTimeout(() => {
@@ -1039,6 +1485,41 @@ const DuelMode = {
     clearTimers() {
         this.timers.forEach(id => clearTimeout(id));
         this.timers.clear();
+    },
+
+    getSideTeamKeys(side, cfgSource = this.settings) {
+        const raw = side === 'right' ? cfgSource.rightTeam : cfgSource.leftTeam;
+        const keys = (Array.isArray(raw) ? raw : [raw]).filter(k => DUEL_CHARACTERS[k]).slice(0, 2);
+        return keys.length ? keys : [side === 'right' ? 'prince' : 'princess'];
+    },
+
+    getSideTeamInfo(side, cfgSource = this.settings) {
+        return buildDuelTeamInfo(this.getSideTeamKeys(side, cfgSource), side);
+    },
+
+    getSideArenaLabel(side, cfgSource = this.settings, includeRole = true) {
+        const info = this.getSideTeamInfo(side, cfgSource);
+        if (side === 'left' || !includeRole) {
+            return `${info.emoji} ${info.shortName}`;
+        }
+        const roleTag = cfgSource.opponentMode === 'ai'
+            ? (info.isDuo ? '🤖' : `🤖 ${DUEL_AI_SPEEDS[cfgSource.aiSpeed].label}`)
+            : 'Người 2';
+        return `${info.emoji} ${info.shortName} (${roleTag})`;
+    },
+
+    playCharacterSelectSound(charKey) {
+        if (charKey === 'cat' && typeof SoundFX.playCatMeow === 'function') {
+            SoundFX.playCatMeow(0, 1.12);
+        } else if (charKey === 'dog' && typeof SoundFX.playDogBark === 'function') {
+            SoundFX.playDogBark(0, 1.08);
+        } else if (charKey === 'witch') {
+            SoundFX.playCountChime(6);
+        } else if (charKey === 'prince') {
+            SoundFX.playCountChime(5);
+        } else {
+            SoundFX.playCountChime(4);
+        }
     },
 
     getLevelNumbers(cfgSource = this.settings) {
@@ -1107,8 +1588,18 @@ const DuelMode = {
             }
         }
 
+        const safeTeams = sanitizeDuelTeams(this.settings.leftTeam, this.settings.rightTeam);
+        this.settings.leftTeam = safeTeams.leftTeam;
+        this.settings.rightTeam = safeTeams.rightTeam;
+
         this.pending = {
             ...this.settings,
+            leftTeam: [...safeTeams.leftTeam],
+            rightTeam: [...safeTeams.rightTeam],
+            leftTeamSize: safeTeams.leftTeam.length > 1 ? 2 : 1,
+            rightTeamSize: safeTeams.rightTeam.length > 1 ? 2 : 1,
+            teamNotice: '',
+            teamNoticeTone: 'info',
             customNumbers: [...this.settings.customNumbers],
             selectedModes: [...this.settings.selectedModes]
         };
@@ -1128,6 +1619,10 @@ const DuelMode = {
     closeSetup() {
         const modal = document.getElementById('duelSetupModal');
         if (modal) modal.classList.add('hidden');
+        if (this.setupNoticeTimer) {
+            clearTimeout(this.setupNoticeTimer);
+            this.setupNoticeTimer = null;
+        }
         // Nếu mở từ màn hình chiến thắng rồi bấm Đóng -> hiện lại màn hình chiến thắng
         if (this.active && this.phase === 'ended') {
             const victoryModal = document.getElementById('duelVictoryModal');
@@ -1141,6 +1636,131 @@ const DuelMode = {
                 this.scheduleAIForCurrentQuestion();
             }
         }
+    },
+
+    showSetupTeamNotice(text, tone = 'warn', autoClearMs = 2600) {
+        if (!this.pending) return;
+        this.pending.teamNotice = text;
+        this.pending.teamNoticeTone = tone;
+        if (this.setupNoticeTimer) {
+            clearTimeout(this.setupNoticeTimer);
+            this.setupNoticeTimer = null;
+        }
+        if (autoClearMs > 0 && text) {
+            this.setupNoticeTimer = setTimeout(() => {
+                if (this.pending && this.pending.teamNotice === text) {
+                    this.pending.teamNotice = '';
+                    this.pending.teamNoticeTone = 'info';
+                    this.syncSetupUI();
+                }
+            }, autoClearMs);
+        }
+    },
+
+    setPendingTeamSize(side, size) {
+        if (!this.pending) return;
+        const targetSize = size === 2 ? 2 : 1;
+        const myKey = side === 'right' ? 'rightTeam' : 'leftTeam';
+        const otherKey = side === 'right' ? 'leftTeam' : 'rightTeam';
+        const sizeKey = side === 'right' ? 'rightTeamSize' : 'leftTeamSize';
+
+        const myTeam = [...this.pending[myKey]];
+        const otherTeam = this.pending[otherKey];
+
+        this.pending[sizeKey] = targetSize;
+        if (targetSize === 1) {
+            this.pending[myKey] = [myTeam[0] || DUEL_CHAR_ORDER.find(k => !otherTeam.includes(k)) || 'princess'];
+            this.showSetupTeamNotice('', 'info', 0);
+            SoundFX.playCountChime(3);
+        } else {
+            if (myTeam.length < 2) {
+                const lead = myTeam[0] || DUEL_CHAR_ORDER.find(k => !otherTeam.includes(k)) || 'princess';
+                const prefs = (DUEL_CHARACTERS[lead] && DUEL_CHARACTERS[lead].companionPriority) || DUEL_CHAR_ORDER;
+                const partner = prefs.find(k => k !== lead && !otherTeam.includes(k))
+                    || DUEL_CHAR_ORDER.find(k => k !== lead && !otherTeam.includes(k));
+                if (partner) {
+                    this.pending[myKey] = [lead, partner];
+                    this.playCharacterSelectSound(partner);
+                } else {
+                    this.pending[myKey] = [lead];
+                }
+            } else {
+                SoundFX.playCountChime(6);
+            }
+            this.showSetupTeamNotice('', 'info', 0);
+        }
+        this.syncSetupUI();
+    },
+
+    togglePendingChar(side, charKey) {
+        if (!this.pending || !DUEL_CHARACTERS[charKey]) return;
+        const myKey = side === 'right' ? 'rightTeam' : 'leftTeam';
+        const otherKey = side === 'right' ? 'leftTeam' : 'rightTeam';
+        const sizeKey = side === 'right' ? 'rightTeamSize' : 'leftTeamSize';
+
+        const myTeam = [...this.pending[myKey]];
+        const otherTeam = this.pending[otherKey];
+        const maxSize = this.pending[sizeKey] === 2 ? 2 : 1;
+
+        // Quy tắc: Hai bên tuyệt đối không được trùng nhân vật!
+        if (otherTeam.includes(charKey)) {
+            const c = DUEL_CHARACTERS[charKey];
+            const otherLabel = side === 'left' ? 'Bên Phải' : 'Bên Trái';
+            SoundFX.playCuteOops();
+            this.showSetupTeamNotice(
+                `${c.emoji} ${c.name} đang ở ${otherLabel} — hãy đổi bên kia trước để không trùng nhân vật nhé!`,
+                'warn',
+                3000
+            );
+            this.syncSetupUI();
+            return;
+        }
+
+        if (maxSize === 1) {
+            this.pending[myKey] = [charKey];
+            this.showSetupTeamNotice('', 'info', 0);
+            this.playCharacterSelectSound(charKey);
+        } else {
+            if (myTeam.includes(charKey)) {
+                if (myTeam.length <= 1) {
+                    SoundFX.playCuteOops();
+                    this.showSetupTeamNotice('Mỗi bên cần có ít nhất 1 nhân vật để đấu phép nhé!', 'warn', 2400);
+                    this.syncSetupUI();
+                    return;
+                }
+                this.pending[myKey] = myTeam.filter(k => k !== charKey);
+                SoundFX.playCountChime(3);
+                const sideName = side === 'left' ? 'Bên Trái' : 'Bên Phải';
+                this.showSetupTeamNotice(`✨ Hãy chọn thêm 1 nhân vật nữa cho ${sideName} đủ đội 2 người!`, 'info', 3000);
+            } else {
+                if (myTeam.length < 2) {
+                    myTeam.push(charKey);
+                    this.pending[myKey] = myTeam;
+                } else {
+                    // Đã đủ 2 nhân vật: đẩy theo kiểu FIFO để bấm 2 nhân vật mới liên tiếp là đổi được cả cặp ngay!
+                    this.pending[myKey] = [myTeam[1], charKey];
+                }
+                this.showSetupTeamNotice('', 'info', 0);
+                this.playCharacterSelectSound(charKey);
+            }
+        }
+        this.syncSetupUI();
+    },
+
+    swapPendingTeams() {
+        if (!this.pending) return;
+        const oldLeft = [...this.pending.leftTeam];
+        const oldRight = [...this.pending.rightTeam];
+        const oldLeftSize = this.pending.leftTeamSize;
+        const oldRightSize = this.pending.rightTeamSize;
+
+        this.pending.leftTeam = oldRight;
+        this.pending.rightTeam = oldLeft;
+        this.pending.leftTeamSize = oldRightSize;
+        this.pending.rightTeamSize = oldLeftSize;
+        this.showSetupTeamNotice('⇄ Đã đổi bên nhân vật cho hai phe!', 'info', 1800);
+        SoundFX.playDuelTurnSwitch();
+        this.syncSetupUI();
     },
 
     setPendingOption(key, value) {
@@ -1202,7 +1822,89 @@ const DuelMode = {
         const p = this.pending;
         if (!p) return;
 
-        // 1. Đối thủ
+        const leftInfo = this.getSideTeamInfo('left', p);
+        const rightInfo = this.getSideTeamInfo('right', p);
+
+        // 1. Chọn nhân vật 2 bên (1 hoặc 2 nhân vật mỗi bên, không trùng nhau)
+        const rightRoleTag = document.getElementById('duelSetupRightRole');
+        if (rightRoleTag) {
+            rightRoleTag.textContent = p.opponentMode === 'ai' ? '🤖 Máy AI' : '👨‍👩‍👧 Người chơi 2';
+        }
+
+        ['left', 'right'].forEach(side => {
+            const myTeam = side === 'left' ? p.leftTeam : p.rightTeam;
+            const otherTeam = side === 'left' ? p.rightTeam : p.leftTeam;
+            const targetSize = side === 'left' ? p.leftTeamSize : p.rightTeamSize;
+            const info = side === 'left' ? leftInfo : rightInfo;
+            const otherShortTag = side === 'left' ? 'Bên Phải' : 'Bên Trái';
+
+            // Nút chọn số lượng 1 NV / 2 NV
+            [1, 2].forEach(sz => {
+                const szBtn = document.getElementById(`duelSizeBtn_${side}_${sz}`);
+                if (szBtn) szBtn.classList.toggle('duel-size-active', targetSize === sz);
+            });
+
+            // Nhãn tóm tắt đội hình của bên này
+            const sumEl = document.getElementById(`duelTeamSummary_${side}`);
+            if (sumEl) {
+                const needOneMore = targetSize === 2 && myTeam.length < 2;
+                sumEl.textContent = needOneMore
+                    ? `${info.emoji} ${info.shortName} (+1)`
+                    : `${info.emoji} ${info.shortName}`;
+                sumEl.style.borderColor = info.borderColor;
+                sumEl.style.color = info.accentColor;
+                sumEl.style.background = info.softBg;
+            }
+
+            // Viền thẻ chọn đội đồng bộ màu nhân vật chính
+            const cardEl = document.getElementById(`duelTeamCard_${side}`);
+            if (cardEl) {
+                cardEl.style.borderColor = info.borderColor;
+            }
+
+            // 5 nút nhân vật
+            DUEL_CHAR_ORDER.forEach(cKey => {
+                const btn = document.getElementById(`duelCharBtn_${side}_${cKey}`);
+                if (!btn) return;
+                const selIdx = myTeam.indexOf(cKey);
+                const isSelected = selIdx !== -1;
+                const isTaken = otherTeam.includes(cKey);
+
+                btn.classList.toggle('duel-char-active', isSelected);
+                btn.classList.toggle('duel-char-taken', isTaken);
+                btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+                const badgeEl = btn.querySelector('.duel-char-badge');
+                if (badgeEl) {
+                    if (isSelected) {
+                        badgeEl.textContent = targetSize === 2 ? `${selIdx + 1}` : '✓';
+                        badgeEl.classList.remove('hidden');
+                    } else if (isTaken) {
+                        badgeEl.textContent = otherShortTag;
+                        badgeEl.classList.remove('hidden');
+                    } else {
+                        badgeEl.textContent = '';
+                        badgeEl.classList.add('hidden');
+                    }
+                }
+            });
+        });
+
+        // Dòng ghi chú / cảnh báo không trùng nhân vật
+        const noticeEl = document.getElementById('duelTeamNotice');
+        if (noticeEl) {
+            if (p.teamNotice) {
+                noticeEl.textContent = p.teamNotice;
+                noticeEl.className = p.teamNoticeTone === 'warn'
+                    ? 'duel-team-notice duel-team-notice-warn'
+                    : 'duel-team-notice duel-team-notice-info';
+            } else {
+                noticeEl.textContent = `✨ Kèo đấu: ${leftInfo.emoji} ${leftInfo.displayName}  ⚔️  ${rightInfo.emoji} ${rightInfo.displayName} (hai bên không trùng nhân vật)`;
+                noticeEl.className = 'duel-team-notice';
+            }
+        }
+
+        // 2. Đối thủ (Máy AI hoặc 2 Người chơi)
         ['ai', 'pvp'].forEach(k => {
             const btn = document.getElementById(`duelOptOpp_${k}`);
             if (btn) btn.classList.toggle('duel-opt-active', p.opponentMode === k);
@@ -1216,14 +1918,8 @@ const DuelMode = {
         });
         const aiDesc = document.getElementById('duelAISpeedDesc');
         if (aiDesc && DUEL_AI_SPEEDS[p.aiSpeed]) {
-            aiDesc.textContent = DUEL_AI_SPEEDS[p.aiSpeed].desc;
+            aiDesc.textContent = `${rightInfo.emoji} ${rightInfo.shortName}: ${DUEL_AI_SPEEDS[p.aiSpeed].desc}`;
         }
-
-        // 2. Đội hình Chính diện
-        ['princess', 'prince', 'both'].forEach(k => {
-            const btn = document.getElementById(`duelOptHero_${k}`);
-            if (btn) btn.classList.toggle('duel-opt-active', p.heroLineup === k);
-        });
 
         // 3. Kiểu thi đấu
         ['parallel', 'shared', 'turn'].forEach(k => {
@@ -1294,19 +1990,30 @@ const DuelMode = {
         // Nút bắt đầu
         const startLabel = document.getElementById('duelStartBtnText');
         if (startLabel) {
-            const heroName = (DUEL_HERO_LINEUPS[p.heroLineup] || DUEL_HERO_LINEUPS.both).shortName;
-            const oppText = p.opponentMode === 'ai' ? 'Phù Thủy Máy' : 'Phù Thủy (Cha Mẹ)';
-            startLabel.textContent = `⚔️ Bắt đầu: ${heroName} vs ${oppText}!`;
+            const rightSuffix = p.opponentMode === 'ai' ? ' (Máy)' : '';
+            startLabel.textContent = `⚔️ Bắt đầu: ${leftInfo.shortName} vs ${rightInfo.shortName}${rightSuffix}!`;
         }
     },
 
     confirmAndStart() {
         if (this.pending) {
+            const safeTeams = sanitizeDuelTeams(this.pending.leftTeam, this.pending.rightTeam);
             this.settings = {
-                ...this.pending,
+                opponentMode: this.pending.opponentMode,
+                aiSpeed: this.pending.aiSpeed,
+                leftTeam: safeTeams.leftTeam,
+                rightTeam: safeTeams.rightTeam,
+                battleFormat: this.pending.battleFormat,
+                tracingEnabled: this.pending.tracingEnabled,
+                winSteps: this.pending.winSteps,
+                levelKey: this.pending.levelKey,
                 customNumbers: [...this.pending.customNumbers],
                 selectedModes: normalizeSelectedExerciseModes(this.pending.selectedModes)
             };
+        }
+        if (this.setupNoticeTimer) {
+            clearTimeout(this.setupNoticeTimer);
+            this.setupNoticeTimer = null;
         }
         const setupModal = document.getElementById('duelSetupModal');
         if (setupModal) setupModal.classList.add('hidden');
@@ -1417,7 +2124,9 @@ const DuelMode = {
 
         this.renderStaticArenaChrome();
         this.applyTurnLockUI();
-        this.updateAIHudUI(0, '🔮 Phù Thủy đang chuẩn bị...');
+        const leftInfo = this.getSideTeamInfo('left');
+        const rightInfo = this.getSideTeamInfo('right');
+        this.updateAIHudUI(0, `${rightInfo.icon} ${rightInfo.shortName} đang chuẩn bị...`);
         this.updateEnergyGaugeUI(false);
         this.updateScoreBadgesUI();
         this.syncSoundButtonUI();
@@ -1437,13 +2146,12 @@ const DuelMode = {
             }
         }
 
-        const heroCfg = DUEL_HERO_LINEUPS[this.settings.heroLineup] || DUEL_HERO_LINEUPS.both;
-        this.showActorBubble('left', 'Sẵn sàng đấu phép! ✨', 1800);
-        this.showActorBubble('right', 'Hihi! Thử tài xem nào~ 🔮', 1800);
+        this.showActorBubble('left', leftInfo.readyQuote, 1800);
+        this.showActorBubble('right', rightInfo.readyQuote, 1800);
 
         const introSpeech = this.settings.battleFormat === 'turn'
-            ? `Trận đấu phép bắt đầu! Lượt đầu tiên của ${heroCfg.shortName}!`
-            : `Trận đấu phép thuật bắt đầu! ${heroCfg.shortName} cố lên!`;
+            ? `Trận đấu phép giữa ${leftInfo.speechName} và ${rightInfo.speechName} bắt đầu! Lượt đầu tiên của ${leftInfo.speechName}!`
+            : `Trận đấu phép giữa ${leftInfo.speechName} và ${rightInfo.speechName} bắt đầu! Cả hai bên cố lên!`;
         speakVietnamese(introSpeech);
 
         if (!this.rafId) {
@@ -1454,34 +2162,76 @@ const DuelMode = {
 
     renderStaticArenaChrome() {
         const s = this.settings;
-        const heroCfg = DUEL_HERO_LINEUPS[s.heroLineup] || DUEL_HERO_LINEUPS.both;
+        const leftInfo = this.getSideTeamInfo('left', s);
+        const rightInfo = this.getSideTeamInfo('right', s);
+        const allThemeClasses = [
+            'duel-hero-pink', 'duel-hero-blue', 'duel-hero-royal',
+            'duel-theme-pink', 'duel-theme-blue', 'duel-theme-purple', 'duel-theme-teal', 'duel-theme-amber'
+        ];
 
-        // Áp chủ đề màu cho nửa trái
+        // Áp chủ đề màu linh hoạt cho cả nửa Trái và nửa Phải
         const leftPaneEl = document.getElementById('duelPane_left');
         if (leftPaneEl) {
-            leftPaneEl.classList.remove('duel-hero-pink', 'duel-hero-blue', 'duel-hero-royal');
-            leftPaneEl.classList.add(heroCfg.themeClass);
+            leftPaneEl.classList.remove(...allThemeClasses);
+            leftPaneEl.classList.add(leftInfo.themeClass);
+        }
+        const rightPaneEl = document.getElementById('duelPane_right');
+        if (rightPaneEl) {
+            rightPaneEl.classList.remove(...allThemeClasses);
+            rightPaneEl.classList.add(rightInfo.themeClass);
+            rightPaneEl.classList.toggle('duel-pane-ai', s.opponentMode === 'ai');
         }
 
-        // Nhân vật sân đấu Trái & Phải
-        const heroSlot = document.getElementById('duelHeroActorSlot');
-        if (heroSlot) heroSlot.innerHTML = buildDuelHeroActorHTML(s.heroLineup);
-        const witchSlot = document.getElementById('duelWitchActorSlot');
-        if (witchSlot) witchSlot.innerHTML = `<div class="duel-actor-single">${buildDuelWitchSVG()}</div>`;
+        // Nền sân đấu hòa quyện 2 màu phe Trái & Phải
+        const arenaEl = document.querySelector('.duel-arena-stage');
+        if (arenaEl) {
+            arenaEl.style.setProperty('--duel-arena-left', leftInfo.arenaTint);
+            arenaEl.style.setProperty('--duel-arena-right', rightInfo.arenaTint);
+        }
 
-        // Tên 2 phe trên sân đấu & tiêu đề 2 nửa bài tập
-        const heroLabel = document.getElementById('duelHeroNameLabel');
-        const witchLabel = document.getElementById('duelWitchNameLabel');
+        // Nhân vật sân đấu Trái & Phải (quay mặt đối đầu nhau)
+        const leftSlot = document.getElementById('duelHeroActorSlot');
+        if (leftSlot) leftSlot.innerHTML = buildDuelTeamActorHTML(leftInfo.keys, 'left', 'arena');
+        const rightSlot = document.getElementById('duelWitchActorSlot');
+        if (rightSlot) rightSlot.innerHTML = buildDuelTeamActorHTML(rightInfo.keys, 'right', 'arena');
+
+        // Tên 2 phe trên sân đấu, bong bóng thoại & tiêu đề 2 nửa bài tập
+        const leftLabel = document.getElementById('duelHeroNameLabel');
+        const rightLabel = document.getElementById('duelWitchNameLabel');
         const leftTitle = document.getElementById('duelPaneTitle_left');
         const rightTitle = document.getElementById('duelPaneTitle_right');
-        const oppLabel = s.opponentMode === 'ai'
-            ? `Phù Thủy (${DUEL_AI_SPEEDS[s.aiSpeed].label})`
-            : 'Phù Thủy (Cha Mẹ)';
+        const leftBubble = document.getElementById('duelHeroBubble');
+        const rightBubble = document.getElementById('duelWitchBubble');
 
-        if (heroLabel) heroLabel.textContent = `${heroCfg.emoji} ${heroCfg.shortName}`;
-        if (witchLabel) witchLabel.textContent = `🧙‍♀️ ${oppLabel}`;
-        if (leftTitle) leftTitle.textContent = `${heroCfg.emoji} ${heroCfg.shortName}`;
-        if (rightTitle) rightTitle.textContent = `🧙‍♀️ ${oppLabel}`;
+        const leftText = this.getSideArenaLabel('left', s, false);
+        const rightText = this.getSideArenaLabel('right', s, true);
+
+        if (leftLabel) {
+            leftLabel.textContent = leftText;
+            leftLabel.style.borderColor = leftInfo.borderColor;
+            leftLabel.style.color = leftInfo.accentColor;
+        }
+        if (rightLabel) {
+            rightLabel.textContent = rightText;
+            rightLabel.style.borderColor = rightInfo.borderColor;
+            rightLabel.style.color = rightInfo.accentColor;
+        }
+        if (leftBubble) {
+            leftBubble.style.borderColor = leftInfo.borderColor;
+            leftBubble.style.color = leftInfo.accentColor;
+        }
+        if (rightBubble) {
+            rightBubble.style.borderColor = rightInfo.borderColor;
+            rightBubble.style.color = rightInfo.accentColor;
+        }
+        if (leftTitle) leftTitle.textContent = leftText;
+        if (rightTitle) rightTitle.textContent = rightText;
+
+        // Cập nhật nhãn chờ lượt cho chế độ Luân phiên
+        const leftWaitPill = document.querySelector('#duelWaitOverlay_left .duel-wait-pill');
+        const rightWaitPill = document.querySelector('#duelWaitOverlay_right .duel-wait-pill');
+        if (leftWaitPill) leftWaitPill.textContent = `⏳ Chờ ${rightInfo.shortName} đi xong lượt...`;
+        if (rightWaitPill) rightWaitPill.textContent = `⏳ Chờ ${leftInfo.shortName} đi xong lượt...`;
 
         // Nhãn thông tin chế độ trên thanh Header
         const modePill = document.getElementById('duelHeaderModePill');
@@ -1492,12 +2242,21 @@ const DuelMode = {
             modePill.textContent = `${oppShort} • ${fmtShort}${traceShort}`;
         }
 
-        // Áp màu tia phép bên trái
+        // Áp màu tia phép & thanh kéo co cho cả 2 bên Trái – Phải
         const leftBeam = document.getElementById('duelBeamLeft');
         if (leftBeam) {
-            leftBeam.style.background = heroCfg.beamGrad;
-            leftBeam.style.boxShadow = `0 0 18px ${heroCfg.beamGlow}`;
+            leftBeam.style.background = leftInfo.beamGrad;
+            leftBeam.style.boxShadow = `0 0 18px ${leftInfo.beamGlow}`;
         }
+        const rightBeam = document.getElementById('duelBeamRight');
+        if (rightBeam) {
+            rightBeam.style.background = rightInfo.beamGrad;
+            rightBeam.style.boxShadow = `0 0 18px ${rightInfo.beamGlow}`;
+        }
+        const fillLeft = document.getElementById('duelGaugeFillLeft');
+        if (fillLeft) fillLeft.style.background = leftInfo.gaugeGrad;
+        const fillRight = document.getElementById('duelGaugeFillRight');
+        if (fillRight) fillRight.style.background = rightInfo.gaugeGrad;
 
         // Vẽ các vạch mốc kéo co trên thanh năng lượng
         const notchesEl = document.getElementById('duelEnergyNotches');
@@ -1515,10 +2274,6 @@ const DuelMode = {
         const aiHud = document.getElementById('duelAIHudBar');
         if (aiHud) {
             aiHud.classList.toggle('hidden', s.opponentMode !== 'ai');
-        }
-        const rightPane = document.getElementById('duelPane_right');
-        if (rightPane) {
-            rightPane.classList.toggle('duel-pane-ai', s.opponentMode === 'ai');
         }
 
         // Thanh thưởng tốc độ Siêu Phép cho chế độ Luân phiên
@@ -1549,7 +2304,7 @@ const DuelMode = {
     updateEnergyGaugeUI(animatePulse = true) {
         const maxSteps = this.settings.winSteps;
         const clamped = Math.max(-maxSteps, Math.min(maxSteps, this.energySteps));
-        // 50% là giữa; +maxSteps -> 100% (chạm Phù Thủy, Chính Diện thắng); -maxSteps -> 0% (chạm Chính Diện, Phù Thủy thắng)
+        // 50% là giữa; +maxSteps -> 100% (Bên Trái thắng); -maxSteps -> 0% (Bên Phải thắng)
         const pct = 50 + (clamped / maxSteps) * 50;
         const visualPct = Math.max(4, Math.min(96, pct));
 
@@ -1576,19 +2331,21 @@ const DuelMode = {
         if (marker) marker.style.left = `${pct}%`;
 
         if (statusText) {
+            const leftInfo = this.getSideTeamInfo('left');
+            const rightInfo = this.getSideTeamInfo('right');
             if (clamped === 0) {
                 statusText.textContent = `⚖️ Cân bằng (Cần đẩy ${maxSteps} bước)`;
             } else if (clamped > 0) {
                 const remain = maxSteps - clamped;
                 statusText.textContent = remain === 0
-                    ? '🌟 Phe Chính Diện áp đảo!'
-                    : `🌟 Chính Diện dẫn +${clamped} (còn ${remain} bước!)`;
+                    ? `${leftInfo.icon} ${leftInfo.shortName} áp đảo!`
+                    : `${leftInfo.icon} ${leftInfo.shortName} dẫn +${clamped} (còn ${remain} bước!)`;
             } else {
                 const lead = Math.abs(clamped);
                 const remain = maxSteps - lead;
                 statusText.textContent = remain === 0
-                    ? '🔮 Phe Phù Thủy áp đảo!'
-                    : `🔮 Phù Thủy dẫn +${lead} (còn ${remain} bước!)`;
+                    ? `${rightInfo.icon} ${rightInfo.shortName} áp đảo!`
+                    : `${rightInfo.icon} ${rightInfo.shortName} dẫn +${lead} (còn ${remain} bước!)`;
             }
         }
     },
@@ -1628,8 +2385,8 @@ const DuelMode = {
         const layer = document.getElementById('duelArenaFxLayer');
         if (!layer) return;
 
-        const heroCfg = DUEL_HERO_LINEUPS[this.settings.heroLineup] || DUEL_HERO_LINEUPS.both;
-        const icons = side === 'left' ? heroCfg.projectiles : ['🔮', '✨', '🔮', '⚡'];
+        const teamInfo = this.getSideTeamInfo(side);
+        const icons = teamInfo.projectiles;
         const count = isPower ? 5 : 3;
 
         for (let i = 0; i < count; i++) {
@@ -1795,9 +2552,10 @@ const DuelMode = {
             if (overlay) overlay.classList.toggle('hidden', isMyTurn);
             if (turnTag) {
                 turnTag.classList.toggle('hidden', !isMyTurn);
+                const sideInfo = this.getSideTeamInfo(side);
                 turnTag.textContent = side === 'right' && this.settings.opponentMode === 'ai'
-                    ? '🤖 Lượt Phù Thủy!'
-                    : '✨ LƯỢT CỦA BẠN!';
+                    ? `🤖 Lượt ${sideInfo.shortName}!`
+                    : (this.settings.opponentMode === 'pvp' ? `✨ LƯỢT ${sideInfo.shortName.toUpperCase()}!` : '✨ LƯỢT CỦA BẠN!');
             }
         });
     },
@@ -2855,7 +3613,7 @@ const DuelMode = {
         nums.forEach(n => {
             html += `
                 <button type="button" id="duelKey_${side}_${n}" onclick="DuelMode.handleNumberPick('${side}', ${n})"
-                    class="duel-num-key font-num ${side === 'right' ? 'duel-key-witch' : 'duel-key-hero'} ${nums.length > 5 ? 'duel-key-compact' : ''}">
+                    class="duel-num-key font-num ${nums.length > 5 ? 'duel-key-compact' : ''}">
                     ${n}
                 </button>
             `;
@@ -3288,20 +4046,25 @@ const DuelMode = {
         const maxSteps = this.settings.winSteps;
         this.energySteps = Math.max(-maxSteps, Math.min(maxSteps, this.energySteps));
 
-        // Âm thanh & hiệu ứng chưởng phép
-        if (side === 'left') {
-            SoundFX.playDuelHeroCast(isPowerCast);
-            const q = isPowerCast
-                ? `⚡ Siêu Phép +${pushPower}! 🌟`
-                : DUEL_HERO_CAST_QUOTES[st.correct % DUEL_HERO_CAST_QUOTES.length];
-            this.showActorBubble('left', q, 1400);
-        } else {
+        // Âm thanh & hiệu ứng chưởng phép theo đúng nhân vật của từng bên
+        const sideInfo = this.getSideTeamInfo(side);
+        const hasWitchPrimary = sideInfo.primary.key === 'witch';
+        if (hasWitchPrimary) {
             SoundFX.playDuelWitchCast(isPowerCast);
-            const q = isPowerCast
-                ? `⚡ Siêu Phép Tím +${pushPower}! 🔮`
-                : DUEL_WITCH_CAST_QUOTES[st.correct % DUEL_WITCH_CAST_QUOTES.length];
-            this.showActorBubble('right', q, 1400);
+        } else {
+            SoundFX.playDuelHeroCast(isPowerCast);
         }
+        if (isPowerCast) {
+            if (sideInfo.keys.includes('cat') && typeof SoundFX.playCatMeow === 'function') {
+                SoundFX.playCatMeow(0.08, 1.15);
+            } else if (sideInfo.keys.includes('dog') && typeof SoundFX.playDogBark === 'function') {
+                SoundFX.playDogBark(0.08, 1.1);
+            }
+        }
+        const castQuote = isPowerCast
+            ? `⚡ Siêu Phép +${pushPower}! ${sideInfo.icon}`
+            : sideInfo.castQuotes[st.correct % sideInfo.castQuotes.length];
+        this.showActorBubble(side, castQuote, 1400);
 
         this.spawnSpellProjectile(side, isPowerCast);
         this.updateEnergyGaugeUI(true);
@@ -3333,7 +4096,7 @@ const DuelMode = {
             this.ai.active = false;
             if (this.tracers.left) this.tracers.left.close();
             if (this.tracers.right) this.tracers.right.close();
-            this.setPaneFeedback(otherSide, side === 'left' ? '⚡ Phe Chính Diện giải trước rồi!' : '🔮 Phù Thủy giải trước rồi!', 'encourage');
+            this.setPaneFeedback(otherSide, `${sideInfo.icon} ${sideInfo.shortName} giải trước rồi!`, 'encourage');
             const snapRound = this.roundId;
             this.schedule(() => {
                 if (this.phase === 'playing' && this.roundId === snapRound) {
@@ -3358,7 +4121,7 @@ const DuelMode = {
     },
 
     /* ---------------------------------------------------------------------
-     * BỘ NÃO MÁY AI PHÙ THỦY (CÓ HIỂN THỊ TIẾN ĐỘ TỤ PHÉP & VẼ SỐ TRỰC QUAN)
+     * BỘ NÃO MÁY AI BÊN PHẢI (HIỂN THỊ TIẾN ĐỘ TỤ PHÉP & VẼ SỐ THEO NHÂN VẬT)
      * --------------------------------------------------------------------- */
     scheduleAIForCurrentQuestion() {
         if (!this.active || this.phase !== 'playing' || this.settings.opponentMode !== 'ai') return;
@@ -3379,7 +4142,8 @@ const DuelMode = {
             didMistakeThisQ: false,
             forRoundId: this.roundId
         };
-        this.updateAIHudUI(0, '🔮 Phù Thủy đang suy nghĩ...');
+        const aiInfo = this.getSideTeamInfo('right');
+        this.updateAIHudUI(0, `${aiInfo.icon} ${aiInfo.shortName} đang suy nghĩ...`);
     },
 
     updateAIHudUI(progressRatio, label) {
@@ -3396,38 +4160,44 @@ const DuelMode = {
 
         const elapsed = timestamp - this.ai.startedAt;
         const ratio = Math.min(1, Math.max(0, elapsed / Math.max(1, this.ai.durationMs)));
+        const aiInfo = this.getSideTeamInfo('right');
 
         if (this.ai.stage === 'solving') {
-            // Kiểm tra xem Phù Thủy có "nhầm nhẹ" dễ thương không
+            // Kiểm tra xem Máy AI có "nhầm nhẹ" dễ thương không
             if (this.ai.willMistake && !this.ai.didMistakeThisQ && ratio >= this.ai.mistakeTriggeredAt) {
                 this.ai.didMistakeThisQ = true;
-                const oopsQuote = DUEL_WITCH_OOPS_QUOTES[Math.floor(Math.random() * DUEL_WITCH_OOPS_QUOTES.length)];
+                const oopsQuote = aiInfo.oopsQuotes[Math.floor(Math.random() * aiInfo.oopsQuotes.length)];
                 this.showActorBubble('right', oopsQuote, 1300);
                 this.stats.right.wrong++;
                 this.stats.right.streak = 0;
                 this.updateScoreBadgesUI();
                 SoundFX.playCuteOops();
-                this.setPaneFeedback('right', '🔮 Phù Thủy đếm nhầm rồi! Hihi!', 'error');
+                this.setPaneFeedback('right', `${aiInfo.icon} ${aiInfo.shortName} đếm nhầm rồi! Hihi!`, 'error');
 
                 if (this.settings.battleFormat === 'turn') {
                     this.ai.active = false;
                     this.panes.right.locked = true;
-                    this.updateAIHudUI(0, '😮 Phù Thủy làm xịt phép! Đến lượt bạn!');
+                    this.updateAIHudUI(0, `😮 ${aiInfo.shortName} làm xịt phép! Đến lượt bạn!`);
                     this.schedule(() => {
                         if (this.phase === 'playing') this.switchTurnTo('left');
                     }, 1050);
                     return;
                 }
 
-                // Ở Song song / Chung câu: Phù Thủy chững lại 1.5s rồi tụ phép lại từ 30%
+                // Ở Song song / Chung câu: AI chững lại 1.5s rồi tụ phép lại
                 this.ai.stage = 'stumble';
                 this.ai.startedAt = timestamp;
                 this.ai.durationMs = 1500;
-                this.updateAIHudUI(ratio, '😮 Phù Thủy đếm nhầm, đang sửa lại...');
+                this.updateAIHudUI(ratio, `😮 ${aiInfo.shortName} đếm nhầm, đang sửa lại...`);
                 return;
             }
 
-            this.updateAIHudUI(ratio, ratio < 0.5 ? '🔮 Phù Thủy đang đếm hình...' : '🔮 Phù Thủy sắp tung phép!');
+            this.updateAIHudUI(
+                ratio,
+                ratio < 0.5
+                    ? `${aiInfo.icon} ${aiInfo.shortName} đang đếm hình...`
+                    : `${aiInfo.icon} ${aiInfo.shortName} sắp tung phép!`
+            );
 
             if (ratio >= 1) {
                 const targetNum = this.panes.right.task ? this.panes.right.task.num : 1;
@@ -3435,7 +4205,7 @@ const DuelMode = {
                     this.revealMysteryBox('right', targetNum);
                 }
                 if (this.settings.tracingEnabled) {
-                    // Phù Thủy chuyển sang pha tự vẽ bùa số trên Canvas bên phải!
+                    // AI chuyển sang pha tự vẽ bùa số trên Canvas bên phải!
                     this.panes.right.step = 'trace';
                     this.showPaneStepView('right', 'trace');
                     if (this.tracers.right) this.tracers.right.open(targetNum, true);
@@ -3443,12 +4213,12 @@ const DuelMode = {
                     this.ai.stage = 'tracing';
                     this.ai.startedAt = timestamp;
                     this.ai.durationMs = speedCfg.traceMs;
-                    this.setPaneFeedback('right', `✍️ Phù Thủy đang vẽ bùa số ${targetNum}...`, 'encourage');
-                    this.updateAIHudUI(0, `✍️ Phù Thủy đang viết số ${targetNum}...`);
+                    this.setPaneFeedback('right', `✍️ ${aiInfo.shortName} đang vẽ bùa số ${targetNum}...`, 'encourage');
+                    this.updateAIHudUI(0, `✍️ ${aiInfo.shortName} đang viết số ${targetNum}...`);
                 } else {
                     this.ai.active = false;
-                    this.updateAIHudUI(1, '⚡ Phù Thủy đã tung phép!');
-                    this.completeSpellAndPush('right', `🔮 Phù Thủy giải ra số ${targetNum}!`);
+                    this.updateAIHudUI(1, `⚡ ${aiInfo.shortName} đã tung phép!`);
+                    this.completeSpellAndPush('right', `${aiInfo.icon} ${aiInfo.shortName} giải ra số ${targetNum}!`);
                 }
             }
         } else if (this.ai.stage === 'stumble') {
@@ -3457,16 +4227,16 @@ const DuelMode = {
                 this.ai.stage = 'solving';
                 this.ai.startedAt = timestamp;
                 this.ai.durationMs = speedCfg.solveMinMs * 0.72;
-                this.setPaneFeedback('right', '🔮 Phù Thủy đang đếm lại thật kĩ...');
+                this.setPaneFeedback('right', `${aiInfo.icon} ${aiInfo.shortName} đang đếm lại thật kĩ...`);
             }
         } else if (this.ai.stage === 'tracing') {
             if (this.tracers.right) {
                 this.tracers.right.setAIProgressRatio(ratio);
             }
-            this.updateAIHudUI(ratio, `✍️ Phù Thủy đang vẽ số ${this.panes.right.task.num}...`);
+            this.updateAIHudUI(ratio, `✍️ ${aiInfo.shortName} đang vẽ số ${this.panes.right.task.num}...`);
             if (ratio >= 1) {
                 this.ai.active = false;
-                this.completeSpellAndPush('right', `🔮 Phù Thủy vẽ xong bùa số ${this.panes.right.task.num}!`);
+                this.completeSpellAndPush('right', `${aiInfo.icon} ${aiInfo.shortName} vẽ xong bùa số ${this.panes.right.task.num}!`);
             }
         }
     },
@@ -3520,30 +4290,31 @@ const DuelMode = {
         if (this.tracers.left) this.tracers.left.close();
         if (this.tracers.right) this.tracers.right.close();
 
-        const heroCfg = DUEL_HERO_LINEUPS[this.settings.heroLineup] || DUEL_HERO_LINEUPS.both;
-        const isHeroWin = winnerSide === 'left';
+        const loserSide = winnerSide === 'left' ? 'right' : 'left';
+        const leftInfo = this.getSideTeamInfo('left');
+        const rightInfo = this.getSideTeamInfo('right');
+        const winnerInfo = winnerSide === 'left' ? leftInfo : rightInfo;
+        const loserInfo = winnerSide === 'left' ? rightInfo : leftInfo;
 
-        if (isHeroWin) {
+        if (loserInfo.keys.includes('witch')) {
             SoundFX.playWitchDefeated();
-            this.showActorBubble('left', 'Chiến thắng rồi! Hoan hô! 🏆✨', 3000);
-            this.showActorBubble('right', 'Hihi! Giỏi quá, đấu lại nhé~ ✨', 3000);
         } else {
             SoundFX.playCastleVictory();
-            this.showActorBubble('right', 'Hihi! Phù Thủy thắng keo này! 🔮🏆', 3000);
-            this.showActorBubble('left', 'Cố lên! Keo sau mình thắng lại! 💪', 3000);
         }
+        if (winnerInfo.keys.includes('cat') && typeof SoundFX.playCatDoubleMeow === 'function') {
+            setTimeout(() => SoundFX.playCatDoubleMeow(), 260);
+        } else if (winnerInfo.keys.includes('dog') && typeof SoundFX.playDogDoubleBark === 'function') {
+            setTimeout(() => SoundFX.playDogDoubleBark(), 260);
+        }
+
+        this.showActorBubble(winnerSide, winnerInfo.winBubble, 3000);
+        this.showActorBubble(loserSide, 'Cố lên! Keo sau đấu lại nhé! 💪', 3000);
 
         if (typeof startConfettiCelebration === 'function') {
             startConfettiCelebration();
         }
 
-        const oppName = this.settings.opponentMode === 'ai'
-            ? `Phù Thủy (${DUEL_AI_SPEEDS[this.settings.aiSpeed].label})`
-            : 'Phù Thủy (Cha Mẹ)';
-
-        const winSpeech = isHeroWin
-            ? heroCfg.winSpeech
-            : `Hihi! Cô Phù Thủy thắng keo này rồi! Bé cùng đấu lại một trận nữa nhé!`;
+        const winSpeech = `Hoan hô! ${winnerInfo.speechName} đã chiến thắng ${loserInfo.speechName} trong trận đấu phép rồi! Tuyệt vời quá!`;
         speakVietnamese(winSpeech);
 
         this.schedule(() => {
@@ -3555,34 +4326,34 @@ const DuelMode = {
             const leftStat = document.getElementById('duelWinStatLeft');
             const rightStat = document.getElementById('duelWinStatRight');
 
-            if (badge) badge.textContent = isHeroWin ? `🏆 ${heroCfg.emoji} ✨` : '🏆 🧙‍♀️ 🔮';
+            if (badge) badge.textContent = `🏆 ${winnerInfo.emoji} ${winnerInfo.icon}`;
             if (title) {
-                title.textContent = isHeroWin ? heroCfg.winTitle : `${oppName} Thắng!`;
-                title.style.color = isHeroWin ? '#ff3b6b' : '#7E22CE';
+                title.textContent = `${winnerInfo.displayName} Thắng!`;
+                title.style.color = winnerInfo.accentColor;
             }
             if (sub) {
                 const fmtTitle = (DUEL_BATTLE_FORMATS[this.settings.battleFormat] || DUEL_BATTLE_FORMATS.parallel).title;
-                sub.textContent = isHeroWin
-                    ? `Chúc mừng ${heroCfg.shortName} đã đẩy hết cột năng lượng phép thuật trong trận "${fmtTitle}"! 🎉`
-                    : `Trận "${fmtTitle}" thật gay cấn! ${heroCfg.shortName} bấm Đấu lại để phục thù ngay nhé! ✨`;
+                sub.textContent = `Chúc mừng ${winnerInfo.displayName} đã đẩy hết cột năng lượng vượt qua ${loserInfo.displayName} trong trận "${fmtTitle}"! 🎉`;
             }
             if (art) {
-                art.innerHTML = isHeroWin
-                    ? buildDuelHeroActorHTML(this.settings.heroLineup)
-                    : `<div class="duel-actor-single">${buildDuelWitchSVG()}</div>`;
+                art.innerHTML = buildDuelTeamActorHTML(winnerInfo.keys, winnerSide, 'win');
             }
             if (leftStat) {
+                leftStat.style.borderColor = leftInfo.borderColor;
+                leftStat.style.background = leftInfo.softBg;
                 leftStat.innerHTML = `
-                    <div class="font-bold text-xs text-[#c9184a]">${heroCfg.emoji} ${heroCfg.shortName}</div>
-                    <div class="font-num text-xl text-[#ff3b6b]">${this.stats.left.correct} câu đúng</div>
+                    <div class="font-bold text-xs" style="color:${leftInfo.accentColor}">${this.getSideArenaLabel('left', this.settings, false)}</div>
+                    <div class="font-num text-xl" style="color:${leftInfo.accentColor}">${this.stats.left.correct} câu đúng</div>
                     <div class="text-[11px] font-semibold text-[#7A3E54]">Chuỗi cao nhất: 🔥 ${this.stats.left.bestStreak}</div>
                 `;
             }
             if (rightStat) {
+                rightStat.style.borderColor = rightInfo.borderColor;
+                rightStat.style.background = rightInfo.softBg;
                 rightStat.innerHTML = `
-                    <div class="font-bold text-xs text-[#6B21A8]">🧙‍♀️ ${oppName}</div>
-                    <div class="font-num text-xl text-[#7E22CE]">${this.stats.right.correct} câu đúng</div>
-                    <div class="text-[11px] font-semibold text-[#6B21A8]">Chuỗi cao nhất: 🔥 ${this.stats.right.bestStreak}</div>
+                    <div class="font-bold text-xs" style="color:${rightInfo.accentColor}">${this.getSideArenaLabel('right', this.settings, true)}</div>
+                    <div class="font-num text-xl" style="color:${rightInfo.accentColor}">${this.stats.right.correct} câu đúng</div>
+                    <div class="text-[11px] font-semibold text-[#7A3E54]">Chuỗi cao nhất: 🔥 ${this.stats.right.bestStreak}</div>
                 `;
             }
             if (modal) modal.classList.remove('hidden');

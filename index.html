@@ -22,7 +22,7 @@
 
     <!-- CSS tĩnh đã biên dịch sẵn (thay thế hoàn toàn Tailwind CDN runtime giúp mở trang tức thì) -->
     <link rel="stylesheet" href="./css/styles.css">
-    <link rel="stylesheet" href="./css/duel.css?v=duel1">
+    <link rel="stylesheet" href="./css/duel.css?v=duel2">
 </head>
 <body class="flex flex-col h-[100dvh] max-h-[100dvh] w-full overflow-hidden">
 
@@ -1525,7 +1525,7 @@
 
         <!-- Gợi ý xoay ngang khi cầm điện thoại dọc -->
         <div id="duelPortraitTip" class="duel-portrait-tip hidden">
-            <span>📱 Mẹo: Xoay ngang màn hình để chia đôi 2 bên Công Chúa – Phù Thủy thật rộng nhé!</span>
+            <span>📱 Mẹo: Xoay ngang màn hình để chia đôi 2 bên sân đấu thật rộng nhé!</span>
             <button type="button" onclick="DuelMode.dismissPortraitTip()" style="border:none;background:transparent;font-weight:800;cursor:pointer;color:#854d0e;">✕</button>
         </div>
 
@@ -1533,11 +1533,11 @@
         <section class="duel-arena-stage" aria-label="Sân đấu phép kéo co năng lượng">
             <div id="duelArenaFxLayer" class="duel-arena-fx"></div>
 
-            <!-- Phe Trái: Công Chúa / Hoàng Tử / Cả 2 -->
+            <!-- Phe Trái -->
             <div class="duel-actor-col">
                 <div id="duelHeroBubble" class="duel-actor-bubble duel-actor-bubble-left hidden">Sẵn sàng! ✨</div>
                 <div id="duelHeroActorSlot" class="duel-actor-slot"></div>
-                <div id="duelHeroNameLabel" class="duel-actor-name">👸🤴 Công Chúa &amp; Hoàng Tử</div>
+                <div id="duelHeroNameLabel" class="duel-actor-name">👸 Công Chúa</div>
             </div>
 
             <!-- Giữa: Tia Phép Thuật đụng độ + Quả Cầu Năng Lượng + Thanh Kéo Co -->
@@ -1558,25 +1558,25 @@
                 </div>
             </div>
 
-            <!-- Phe Phải: Cô Phù Thủy Kẹo Tím -->
+            <!-- Phe Phải -->
             <div class="duel-actor-col">
-                <div id="duelWitchBubble" class="duel-actor-bubble duel-actor-bubble-right hidden">Úm ba la! 🔮</div>
+                <div id="duelWitchBubble" class="duel-actor-bubble duel-actor-bubble-right hidden">Sẵn sàng! ⚡</div>
                 <div id="duelWitchActorSlot" class="duel-actor-slot"></div>
-                <div id="duelWitchNameLabel" class="duel-actor-name duel-actor-name-witch">🧙‍♀️ Phù Thủy</div>
+                <div id="duelWitchNameLabel" class="duel-actor-name">🤴 Hoàng Tử</div>
             </div>
         </section>
 
         <!-- Khu vực Chia Đôi 2 Nửa Màn Hình Trái – Phải -->
         <section class="duel-split-grid">
-            <!-- NỬA TRÁI: PHE CÔNG CHÚA / HOÀNG TỬ -->
-            <div id="duelPane_left" class="duel-pane duel-pane-left duel-hero-royal">
+            <!-- NỬA TRÁI -->
+            <div id="duelPane_left" class="duel-pane duel-pane-left duel-theme-pink">
                 <div id="duelWaitOverlay_left" class="duel-wait-overlay hidden">
-                    <div class="duel-wait-pill">⏳ Chờ Phù Thủy đi xong lượt...</div>
+                    <div class="duel-wait-pill">⏳ Chờ đối thủ đi xong lượt...</div>
                 </div>
 
                 <div class="duel-pane-header">
                     <div class="duel-pane-title-group">
-                        <span id="duelPaneTitle_left" class="duel-pane-title">👸🤴 Công Chúa &amp; Hoàng Tử</span>
+                        <span id="duelPaneTitle_left" class="duel-pane-title">👸 Công Chúa</span>
                         <span id="duelModeTag_left" class="duel-mode-tag">🔢 Đếm hình</span>
                         <span id="duelTurnBadge_left" class="duel-turn-badge hidden">✨ LƯỢT CỦA BẠN!</span>
                     </div>
@@ -1622,17 +1622,17 @@
                 </div>
             </div>
 
-            <!-- NỬA PHẢI: PHE PHÙ THỦY (MÁY AI HOẶC CHA MẸ) -->
-            <div id="duelPane_right" class="duel-pane duel-pane-right">
+            <!-- NỬA PHẢI (MÁY AI HOẶC NGƯỜI CHƠI 2) -->
+            <div id="duelPane_right" class="duel-pane duel-pane-right duel-theme-blue">
                 <div id="duelWaitOverlay_right" class="duel-wait-overlay hidden">
-                    <div class="duel-wait-pill">⏳ Chờ Phe Chính Diện đi xong lượt...</div>
+                    <div class="duel-wait-pill">⏳ Chờ đối thủ đi xong lượt...</div>
                 </div>
 
                 <div class="duel-pane-header">
                     <div class="duel-pane-title-group">
-                        <span id="duelPaneTitle_right" class="duel-pane-title">🧙‍♀️ Phù Thủy</span>
+                        <span id="duelPaneTitle_right" class="duel-pane-title">🤴 Hoàng Tử</span>
                         <span id="duelModeTag_right" class="duel-mode-tag">🔢 Đếm hình</span>
-                        <span id="duelTurnBadge_right" class="duel-turn-badge hidden">✨ LƯỢT PHÙ THỦY!</span>
+                        <span id="duelTurnBadge_right" class="duel-turn-badge hidden">✨ LƯỢT ĐỐI THỦ!</span>
                     </div>
                     <div class="duel-pane-metrics">
                         <span id="duelStreak_right" class="duel-streak-pill hidden">🔥 x2</span>
@@ -1646,14 +1646,14 @@
                     <div class="duel-turn-bonus-bar"><div id="duelTurnBonusFill_right" class="duel-turn-bonus-fill"></div></div>
                 </div>
 
-                <!-- Thanh hiển thị tiến độ tụ phép của Phù Thủy Máy AI -->
+                <!-- Thanh hiển thị tiến độ tụ phép của Máy AI bên phải -->
                 <div id="duelAIHudBar" class="duel-ai-hud hidden">
-                    <span id="duelAIStatusText" class="duel-ai-status-text">🔮 Phù Thủy đang giải...</span>
+                    <span id="duelAIStatusText" class="duel-ai-status-text">🤖 Máy đang giải...</span>
                     <div class="duel-ai-bar"><div id="duelAIProgressFill" class="duel-ai-fill"></div></div>
                 </div>
 
                 <div id="duelBanner_right" class="duel-banner">
-                    <span id="duelBannerText_right">Sẵn sàng giải bài tập để tung phép tím!</span>
+                    <span id="duelBannerText_right">Sẵn sàng giải bài tập để tung phép nhé!</span>
                 </div>
 
                 <!-- Bước 1: Bài tập tương tác -->
@@ -1668,7 +1668,7 @@
                 <!-- Bước 2 (Tùy chọn): Bảng tập viết số riêng cho nửa Phải -->
                 <div id="duelTraceBody_right" class="duel-trace-body hidden">
                     <div class="duel-trace-header">
-                        <span id="duelTracePrompt_right">✍️ Tô nhanh để tung phép tím!</span>
+                        <span id="duelTracePrompt_right">✍️ Tô nhanh để tung phép!</span>
                         <span id="duelTraceBadge_right" class="duel-trace-badge">1 nét</span>
                     </div>
                     <div id="duelTraceWrap_right" class="duel-trace-canvas-wrap">
@@ -1692,23 +1692,122 @@
                     <span class="text-2xl">⚔️</span>
                     <div>
                         <h2 class="font-title text-2xl sm:text-3xl text-[#7E22CE] leading-tight">Đấu Phép Đối Kháng</h2>
-                        <p class="text-[11px] font-bold text-[#7A3E54]">Chia đôi màn hình ngang • Đấu phép kéo co năng lượng qua 8 dạng bài tập!</p>
+                        <p class="text-[11px] font-bold text-[#7A3E54]">Tự chọn nhân vật 2 bên • Chia đôi màn hình ngang • Đấu phép kéo co năng lượng!</p>
                     </div>
                 </div>
                 <button type="button" onclick="DuelMode.closeSetup()" class="duel-top-btn">✕ Đóng</button>
             </div>
 
+            <!-- Mục 1 (Toàn chiều ngang): Chọn nhân vật 2 bên (1 hoặc 2 nhân vật, không trùng nhau) -->
+            <div class="duel-setup-section mt-2.5">
+                <div class="duel-sec-title">
+                    <span>1. Chọn nhân vật đấu phép cho 2 bên (1 hoặc 2 nhân vật mỗi bên • Không trùng nhau):</span>
+                    <button type="button" onclick="DuelMode.swapPendingTeams()" class="duel-swap-btn" title="Hoán đổi nhân vật giữa Bên Trái và Bên Phải">
+                        ⇄ Đổi bên
+                    </button>
+                </div>
+
+                <div class="duel-matchup-picker">
+                    <!-- Đội Bên Trái -->
+                    <div id="duelTeamCard_left" class="duel-team-card">
+                        <div class="duel-team-card-head">
+                            <div class="duel-team-card-label">
+                                <span>✨ Bên Trái</span>
+                                <span id="duelTeamSummary_left" class="duel-team-summary-pill">👸 Công Chúa</span>
+                            </div>
+                            <div class="duel-size-toggle" role="group" aria-label="Số nhân vật bên trái">
+                                <button type="button" id="duelSizeBtn_left_1" onclick="DuelMode.setPendingTeamSize('left', 1)" class="duel-size-btn">1 NV</button>
+                                <button type="button" id="duelSizeBtn_left_2" onclick="DuelMode.setPendingTeamSize('left', 2)" class="duel-size-btn">2 NV</button>
+                            </div>
+                        </div>
+                        <div class="duel-char-grid">
+                            <button type="button" id="duelCharBtn_left_princess" onclick="DuelMode.togglePendingChar('left', 'princess')" class="duel-char-btn duel-char-tone-princess">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">👸</span>
+                                <span class="duel-char-name">Công Chúa</span>
+                            </button>
+                            <button type="button" id="duelCharBtn_left_prince" onclick="DuelMode.togglePendingChar('left', 'prince')" class="duel-char-btn duel-char-tone-prince">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">🤴</span>
+                                <span class="duel-char-name">Hoàng Tử</span>
+                            </button>
+                            <button type="button" id="duelCharBtn_left_witch" onclick="DuelMode.togglePendingChar('left', 'witch')" class="duel-char-btn duel-char-tone-witch">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">🧙‍♀️</span>
+                                <span class="duel-char-name">Phù Thủy</span>
+                            </button>
+                            <button type="button" id="duelCharBtn_left_cat" onclick="DuelMode.togglePendingChar('left', 'cat')" class="duel-char-btn duel-char-tone-cat">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">🐱</span>
+                                <span class="duel-char-name">Mèo Con</span>
+                            </button>
+                            <button type="button" id="duelCharBtn_left_dog" onclick="DuelMode.togglePendingChar('left', 'dog')" class="duel-char-btn duel-char-tone-dog">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">🐶</span>
+                                <span class="duel-char-name">Chó Con</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="duel-vs-divider" aria-hidden="true">VS</div>
+
+                    <!-- Đội Bên Phải -->
+                    <div id="duelTeamCard_right" class="duel-team-card">
+                        <div class="duel-team-card-head">
+                            <div class="duel-team-card-label">
+                                <span>⚔️ Bên Phải</span>
+                                <span id="duelSetupRightRole" class="duel-role-chip">🤖 Máy AI</span>
+                                <span id="duelTeamSummary_right" class="duel-team-summary-pill">🤴 Hoàng Tử</span>
+                            </div>
+                            <div class="duel-size-toggle" role="group" aria-label="Số nhân vật bên phải">
+                                <button type="button" id="duelSizeBtn_right_1" onclick="DuelMode.setPendingTeamSize('right', 1)" class="duel-size-btn">1 NV</button>
+                                <button type="button" id="duelSizeBtn_right_2" onclick="DuelMode.setPendingTeamSize('right', 2)" class="duel-size-btn">2 NV</button>
+                            </div>
+                        </div>
+                        <div class="duel-char-grid">
+                            <button type="button" id="duelCharBtn_right_princess" onclick="DuelMode.togglePendingChar('right', 'princess')" class="duel-char-btn duel-char-tone-princess">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">👸</span>
+                                <span class="duel-char-name">Công Chúa</span>
+                            </button>
+                            <button type="button" id="duelCharBtn_right_prince" onclick="DuelMode.togglePendingChar('right', 'prince')" class="duel-char-btn duel-char-tone-prince">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">🤴</span>
+                                <span class="duel-char-name">Hoàng Tử</span>
+                            </button>
+                            <button type="button" id="duelCharBtn_right_witch" onclick="DuelMode.togglePendingChar('right', 'witch')" class="duel-char-btn duel-char-tone-witch">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">🧙‍♀️</span>
+                                <span class="duel-char-name">Phù Thủy</span>
+                            </button>
+                            <button type="button" id="duelCharBtn_right_cat" onclick="DuelMode.togglePendingChar('right', 'cat')" class="duel-char-btn duel-char-tone-cat">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">🐱</span>
+                                <span class="duel-char-name">Mèo Con</span>
+                            </button>
+                            <button type="button" id="duelCharBtn_right_dog" onclick="DuelMode.togglePendingChar('right', 'dog')" class="duel-char-btn duel-char-tone-dog">
+                                <span class="duel-char-badge hidden"></span>
+                                <span class="duel-char-emoji">🐶</span>
+                                <span class="duel-char-name">Chó Con</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="duelTeamNotice" class="duel-team-notice">✨ Chọn 1 hoặc 2 nhân vật cho mỗi bên (hai bên không trùng nhân vật)</div>
+            </div>
+
             <div class="duel-setup-grid">
-                <!-- Cột Trái: Đối thủ, Đội hình, Kiểu đấu, Tập viết & Độ dài -->
+                <!-- Cột Trái: Chế độ đối thủ, Kiểu đấu & Tập viết -->
                 <div class="flex flex-col gap-2.5">
                     <div class="duel-setup-section">
-                        <div class="duel-sec-title"><span>1. Chọn đối thủ bên phải (Phù Thủy):</span></div>
+                        <div class="duel-sec-title"><span>2. Người điều khiển Bên Phải:</span></div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <button type="button" id="duelOptOpp_ai" onclick="DuelMode.setPendingOption('opponentMode', 'ai')" class="duel-opt-btn">
-                                🤖 Đấu với Máy<br><span class="text-[10px] font-semibold opacity-80">Phù Thủy AI tự giải</span>
+                                🤖 Đấu với Máy<br><span class="text-[10px] font-semibold opacity-80">Máy AI tự giải</span>
                             </button>
                             <button type="button" id="duelOptOpp_pvp" onclick="DuelMode.setPendingOption('opponentMode', 'pvp')" class="duel-opt-btn">
-                                👨‍👩‍👧 Chơi với Cha Mẹ<br><span class="text-[10px] font-semibold opacity-80">2 người trên 1 màn hình</span>
+                                👨‍👩‍👧 Chơi 2 người<br><span class="text-[10px] font-semibold opacity-80">2 người trên 1 màn hình</span>
                             </button>
                         </div>
                         <div id="duelAISpeedRow" class="flex flex-col gap-1.5">
@@ -1717,22 +1816,7 @@
                                 <button type="button" id="duelOptAISpeed_medium" onclick="DuelMode.setPendingOption('aiSpeed', 'medium')" class="duel-opt-btn">⚡ Vừa</button>
                                 <button type="button" id="duelOptAISpeed_hard" onclick="DuelMode.setPendingOption('aiSpeed', 'hard')" class="duel-opt-btn">🔥 Khó</button>
                             </div>
-                            <div id="duelAISpeedDesc" class="duel-hint-box">Phù Thủy giải vừa nhịp, trận kéo co cân tài cân sức</div>
-                        </div>
-                    </div>
-
-                    <div class="duel-setup-section">
-                        <div class="duel-sec-title"><span>2. Chọn đội hình bên trái (1 hoặc 2 người):</span></div>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" id="duelOptHero_princess" onclick="DuelMode.setPendingOption('heroLineup', 'princess')" class="duel-opt-btn">
-                                👸<br>Công Chúa
-                            </button>
-                            <button type="button" id="duelOptHero_prince" onclick="DuelMode.setPendingOption('heroLineup', 'prince')" class="duel-opt-btn">
-                                🤴<br>Hoàng Tử
-                            </button>
-                            <button type="button" id="duelOptHero_both" onclick="DuelMode.setPendingOption('heroLineup', 'both')" class="duel-opt-btn">
-                                👸🤴<br>Cả 2 người
-                            </button>
+                            <div id="duelAISpeedDesc" class="duel-hint-box">Máy AI giải vừa nhịp, trận kéo co cân tài cân sức</div>
                         </div>
                     </div>
 
@@ -1849,6 +1933,6 @@
     <script src="./js/tracing.js" defer></script>
     <script src="./js/exercises.js" defer></script>
     <script src="./js/game.js" defer></script>
-    <script src="./js/duel.js?v=duel1" defer></script>
+    <script src="./js/duel.js?v=duel2" defer></script>
 </body>
 </html>
