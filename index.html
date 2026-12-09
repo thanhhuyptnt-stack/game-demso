@@ -21,8 +21,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Mali:wght@500;600;700&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
 
     <!-- CSS tĩnh đã biên dịch sẵn (thay thế hoàn toàn Tailwind CDN runtime giúp mở trang tức thì) -->
-    <link rel="stylesheet" href="./css/styles.css">
-    <link rel="stylesheet" href="./css/duel.css?v=duel2">
+    <link rel="stylesheet" href="./css/styles.css?v=u3">
+    <link rel="stylesheet" href="./css/duel.css?v=u3">
 </head>
 <body class="flex flex-col h-[100dvh] max-h-[100dvh] w-full overflow-hidden">
 
@@ -998,30 +998,79 @@
 
             <!-- Khung cài đặt 2 cột trên Tablet Ngang -->
             <div id="startModalGrid" class="flex flex-col gap-2">
-            <!-- Mục 1: Dạng bài tập (Chọn 1, chọn nhiều dạng tùy thích, hoặc trộn tất cả + công tắc 1 đáp án) -->
+            <!-- Mục 1: Bộ Chọn Nội Dung 2 Tab (Theo Lộ Trình Math K | Chọn Tự Do) -->
             <div id="startModalColLeft" class="mb-0">
-                <div class="flex items-center justify-between gap-2 mb-1">
-                    <p class="text-[11px] sm:text-xs font-bold text-[#5A1830]">
-                        1. Chọn dạng bài tập <span class="font-semibold text-[#8A5A70]">(chọn 1 hoặc nhiều)</span>:
-                    </p>
-                    <span id="selectedModesCountBadge"
-                        class="font-num shrink-0 bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full">
-                        8/8 dạng
-                    </span>
+                <!-- Thanh chuyển 2 Tab gọn đẹp -->
+                <div class="grid grid-cols-2 gap-1.5 mb-2" role="tablist">
+                    <button type="button" id="setupTabBtn_roadmap" onclick="switchSetupTab('roadmap')" role="tab"
+                        class="flex-1 py-2 px-2 rounded-xl border-2 border-[#10B981] bg-[#ECFDF5] text-[#047857] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm transition">
+                        <span>🗺️</span>
+                        <span>Theo Lộ Trình</span>
+                    </button>
+                    <button type="button" id="setupTabBtn_free" onclick="switchSetupTab('free')" role="tab"
+                        class="flex-1 py-2 px-2 rounded-xl border-2 border-[#ffc2d4] bg-white text-[#7A3E54] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition">
+                        <span>🎛️</span>
+                        <span>Chọn Tự Do</span>
+                    </button>
                 </div>
 
-                <!-- Hai nút điều khiển trên cùng: Trộn tất cả (8 dạng) & Công tắc Chế độ 1 đáp án -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-1.5">
+                <!-- TAB 1: THEO LỘ TRÌNH MATH K (3 UNIT • CHẶNG 1–5 + CỔNG KIỂM TRA UNIT 1) -->
+                <div id="setupPanelRoadmap" class="flex flex-col gap-1.5">
+                    <div id="roadmapUnitTabsBar" class="flex items-center gap-1.5"></div>
+                    <div id="roadmapStageCardsList" class="flex flex-col gap-1.5 max-h-[245px] overflow-y-auto pr-0.5"></div>
+                    <div id="roadmapSelectedDesc"
+                        class="bg-[#F0FDF4] border border-[#86EFAC] rounded-xl px-2.5 py-1.5 text-[10px] sm:text-xs text-[#166534] leading-snug text-center font-semibold">
+                        🌱 Chặng 1: Đếm hình, Khung 10 ô, trồng hoa, tìm trong tranh, nhiều–ít &amp; không gian!
+                    </div>
+                </div>
+
+                <!-- TAB 2: CHỌN TỰ DO (TICK 1 HOẶC NHIỀU DẠNG BÀI) -->
+                <div id="setupPanelFree" class="hidden">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <p class="text-[11px] sm:text-xs font-bold text-[#5A1830]">
+                            1. Chọn dạng bài tập <span class="font-semibold text-[#8A5A70]">(chọn 1 hoặc nhiều)</span>:
+                        </p>
+                        <span id="selectedModesCountBadge"
+                            class="font-num shrink-0 bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full">
+                            23/23 dạng
+                        </span>
+                    </div>
+
                     <button type="button" id="optExMode_mixed" onclick="selectAllExerciseModes()"
-                        class="mode-opt-active w-full px-2.5 py-1.5 rounded-xl border-2 border-[#ffc2d4] flex items-center justify-between gap-1.5 text-left transition">
+                        class="mode-opt-active w-full px-2.5 py-1.5 mb-1.5 rounded-xl border-2 border-[#ffc2d4] flex items-center justify-between gap-1.5 text-left transition">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <span class="text-base sm:text-lg shrink-0">🎲</span>
                             <div class="min-w-0">
-                                <div class="font-bold text-xs text-[#5A1830] leading-tight truncate">Trộn tất cả (8 dạng)</div>
-                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Hoặc chạm các ô dưới để tự chọn</div>
+                                <div class="font-bold text-xs text-[#5A1830] leading-tight truncate">Trộn tất cả dạng bài (Trọn bộ Math K • Unit 1–3)</div>
+                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Hoặc chạm các ô dưới để tự chọn theo ý</div>
                             </div>
                         </div>
-                        <span id="mixedAllPill" class="shrink-0 bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">Đủ 8</span>
+                        <span id="mixedAllPill" class="shrink-0 bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">Chọn hết</span>
+                    </button>
+
+                    <!-- Lưới dạng bài dựng động theo nhóm (Chặng 1 + Chặng 2–5 Unit 1) -->
+                    <div id="freeModeDynamicGrid"></div>
+
+                    <!-- Mô tả chi tiết dạng bài đang chọn -->
+                    <div id="exerciseModeDesc"
+                        class="mt-1.5 bg-[#F0FDF4] border border-[#86EFAC] rounded-xl px-2.5 py-1 text-[10px] sm:text-xs text-[#166534] leading-snug text-center font-semibold">
+                        🎲 Trộn xen kẽ các dạng bài tập trên đường tới Lâu Đài!
+                    </div>
+                </div>
+
+                <!-- 2 Công tắc tiện ích dùng chung cho cả Lộ trình & Tự do: Tập viết sau mỗi câu + Chế độ 1 đáp án -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-2">
+                    <button type="button" id="optAdvTracingToggle" onclick="toggleAdventureTracingSetting()"
+                        aria-pressed="true"
+                        class="mode-opt-active w-full px-2.5 py-1.5 rounded-xl border-2 border-[#4ADE80] flex items-center justify-between gap-1.5 text-left transition">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-base sm:text-lg shrink-0">✍️</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-[#5A1830] leading-tight truncate">Tập viết số (0–20)</div>
+                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Bật/tắt bước tô số sau mỗi câu</div>
+                            </div>
+                        </div>
+                        <span id="advTracingTogglePill" class="shrink-0 bg-[#10B981] border border-[#059669] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-lg">✓ Đang bật</span>
                     </button>
 
                     <button type="button" id="optSingleAnswerToggle" onclick="toggleSingleAnswerMode()"
@@ -1031,112 +1080,77 @@
                             <span class="text-base sm:text-lg shrink-0">👀</span>
                             <div class="min-w-0">
                                 <div class="font-bold text-xs text-[#5A1830] leading-tight truncate">Chế độ 1 đáp án</div>
-                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Xem mẫu &amp; viết cho dạng đã chọn</div>
+                                <div class="text-[9px] sm:text-[10px] text-[#8A5A70] leading-tight truncate">Xem mẫu trực quan cho bé mới học</div>
                             </div>
                         </div>
                         <span id="singleAnswerTogglePill" class="shrink-0 bg-[#F1F5F9] border border-[#CBD5E1] text-[#64748B] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">Tắt</span>
                     </button>
-                </div>
 
-                <!-- Lưới 8 dạng bài (bật/tắt tự do để chọn 1 hoặc kết hợp nhiều dạng) -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                    <button type="button" id="optExMode_classic" onclick="toggleExerciseMode('classic')"
-                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
-                        <span id="checkExMode_classic" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
-                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🍎 Đếm cơ bản</span>
-                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Đếm hình &amp; chọn số</span>
+                    <button type="button" id="optCoinLocaleToggle" onclick="toggleCoinLocaleSetting()"
+                        class="sm:col-span-2 bg-[#FFFBEB] hover:border-[#F59E0B] w-full px-2.5 py-1.5 rounded-xl border-2 border-[#FDE68A] flex items-center justify-between gap-1.5 text-left transition">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-base sm:text-lg shrink-0">🪙</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-[#78350F] leading-tight truncate">Chế độ Tiền xu (Unit 3)</div>
+                                <div class="text-[9px] sm:text-[10px] text-[#92400E] leading-tight truncate">Chuyển đổi Xu Vương Quốc VN ↔ Penny/Nickel/Dime Mỹ</div>
+                            </div>
+                        </div>
+                        <span id="coinLocaleTogglePill" class="shrink-0 bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">🇻🇳 Xu Vương Quốc (1/5/10)</span>
                     </button>
-
-                    <button type="button" id="optExMode_ten_frame_count" onclick="toggleExerciseMode('ten_frame_count')"
-                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
-                        <span id="checkExMode_ten_frame_count" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
-                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🟩 Khung 10 ô</span>
-                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Đếm trên lưới 2×5</span>
-                    </button>
-
-                    <button type="button" id="optExMode_ten_frame_make" onclick="toggleExerciseMode('ten_frame_make')"
-                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
-                        <span id="checkExMode_ten_frame_make" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
-                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🥕 Thêm cho đủ</span>
-                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Thêm đủ vào khung 10</span>
-                    </button>
-
-                    <button type="button" id="optExMode_make_quantity" onclick="toggleExerciseMode('make_quantity')"
-                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
-                        <span id="checkExMode_make_quantity" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
-                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🎨 Tạo &amp; Tô số</span>
-                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Trồng hoa, tô màu lá</span>
-                    </button>
-
-                    <button type="button" id="optExMode_scene_count" onclick="toggleExerciseMode('scene_count')"
-                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
-                        <span id="checkExMode_scene_count" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
-                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🏡 Đếm tranh</span>
-                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Nhà, đồi, vằn cá...</span>
-                    </button>
-
-                    <button type="button" id="optExMode_compare_more_less" onclick="toggleExerciseMode('compare_more_less')"
-                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
-                        <span id="checkExMode_compare_more_less" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
-                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">⚖️ Nhiều – Ít</span>
-                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">So sánh dây cờ, bánh</span>
-                    </button>
-
-                    <button type="button" id="optExMode_order_sequence" onclick="toggleExerciseMode('order_sequence')"
-                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
-                        <span id="checkExMode_order_sequence" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
-                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🐣 Thứ tự &amp; Xe</span>
-                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Trình tự 1-2-3 &amp; đồi xe</span>
-                    </button>
-
-                    <button type="button" id="optExMode_position_spatial" onclick="toggleExerciseMode('position_spatial')"
-                        class="relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
-                        <span id="checkExMode_position_spatial" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
-                        <span class="text-xs font-bold text-[#5A1830] leading-tight pr-3">🧭 Không gian</span>
-                        <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5">Trên/dưới &amp; qua cầu số</span>
-                    </button>
-                </div>
-
-                <!-- Mô tả chi tiết dạng bài đang chọn -->
-                <div id="exerciseModeDesc"
-                    class="mt-1.5 bg-[#F0FDF4] border border-[#86EFAC] rounded-xl px-2.5 py-1 text-[10px] sm:text-xs text-[#166534] leading-snug text-center font-semibold">
-                    🎲 Trộn xen kẽ: Đổi mới liên tục qua đủ 8 dạng bài (Khung 10 ô, Thêm cho đủ, Tô màu, Tìm trong tranh, So sánh, Thứ tự &amp; Vị trí)!
                 </div>
             </div>
 
             <div id="startModalColRight" class="flex flex-col gap-2">
-            <!-- Mục 2: Phạm vi chữ số (3 mức nhanh 1–5, 5–10, 1–10 + Tùy chọn khoảng liên tiếp) -->
-            <div class="mb-0">
+            <!-- Mục 2: Phạm vi chữ số (Mở rộng 0–20 — hiển thị khi ở Tab Chọn Tự Do) -->
+            <div id="freeLevelSectionWrap" class="mb-0">
                 <p class="text-[11px] sm:text-xs font-bold text-[#5A1830] mb-1">
-                    2. Phạm vi chữ số (Level số):
+                    2. Phạm vi chữ số (0 – 20):
                 </p>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
                     <button type="button" id="optLevel_1-5" onclick="selectLevelMode('1-5')"
-                        class="level-opt-active py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
-                        <span class="font-num text-xs sm:text-sm text-[#c9184a]">🌟 1 – 5</span>
-                        <span class="text-[10px] text-[#8A5A70] font-semibold">5 số</span>
+                        class="level-opt-active py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#c9184a]">🌟 1–5</span>
+                        <span class="text-[9px] text-[#8A5A70] font-semibold">5 số</span>
                     </button>
 
                     <button type="button" id="optLevel_5-10" onclick="selectLevelMode('5-10')"
-                        class="bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
-                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">🌈 5 – 10</span>
-                        <span class="text-[10px] text-[#8A5A70] font-semibold">6 số</span>
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">🌈 5–10</span>
+                        <span class="text-[9px] text-[#8A5A70] font-semibold">6 số</span>
                     </button>
 
                     <button type="button" id="optLevel_1-10" onclick="selectLevelMode('1-10')"
-                        class="bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
-                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">👑 1 – 10</span>
-                        <span class="text-[10px] text-[#8A5A70] font-semibold">10 số</span>
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">👑 1–10</span>
+                        <span class="text-[9px] text-[#8A5A70] font-semibold">10 số</span>
+                    </button>
+
+                    <button type="button" id="optLevel_0-12" onclick="selectLevelMode('0-12')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">🌻 0–12</span>
+                        <span class="text-[9px] text-[#8A5A70] font-semibold">Chặng 3</span>
+                    </button>
+
+                    <button type="button" id="optLevel_10-20" onclick="selectLevelMode('10-20')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">🌼 10–20</span>
+                        <span class="text-[9px] text-[#8A5A70] font-semibold">Số Teen</span>
+                    </button>
+
+                    <button type="button" id="optLevel_0-20" onclick="selectLevelMode('0-20')"
+                        class="bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        <span class="font-num text-xs sm:text-sm text-[#5A1830]">🏆 0–20</span>
+                        <span class="text-[9px] text-[#8A5A70] font-semibold">Đủ số 0–20</span>
                     </button>
 
                     <button type="button" id="optLevel_custom" onclick="selectLevelMode('custom')"
-                        class="bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
+                        class="col-span-3 sm:col-span-2 bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition">
                         <span id="customLevelBtnRange" class="font-num text-xs sm:text-sm text-[#5A1830]">🎯 Tùy chọn</span>
-                        <span id="customLevelBtnSub" class="text-[10px] text-[#8A5A70] font-semibold">1–3 (3 số)</span>
+                        <span id="customLevelBtnSub" class="text-[9px] text-[#8A5A70] font-semibold">Chọn riêng 0–20</span>
                     </button>
                 </div>
 
-                <!-- Khung chọn khoảng số liên tiếp hoặc tích chọn từng số rời rạc (hiện khi chọn 🎯 Tùy chọn) -->
+                <!-- Khung chọn khoảng số liên tiếp hoặc tích chọn từng số rời rạc 0–20 -->
                 <div id="customRangePanel" class="hidden mt-1.5 bg-[#fff0f5] border-2 border-[#ff85a8] rounded-2xl px-2.5 py-2 flex flex-col gap-1.5 shadow-sm">
                     <div id="setupFocusBanner"
                         class="hidden bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] rounded-xl px-2.5 py-1.5 text-[10px] sm:text-[11px] font-bold text-center leading-snug">
@@ -1146,16 +1160,7 @@
                             <span>Từ số:</span>
                             <select id="customRangeStartSelect" onchange="updateCustomRangeStart(this.value)"
                                 class="font-num bg-white border-2 border-[#ff85a8] text-[#c9184a] text-sm rounded-xl px-2 py-0.5 min-w-[54px] text-center focus:outline-none focus:border-[#ff3b6b]">
-                                <option value="1" selected>1</option>
-                                <option value="2">2</option>
-                                <option value="3">3</option>
-                                <option value="4">4</option>
-                                <option value="5">5</option>
-                                <option value="6">6</option>
-                                <option value="7">7</option>
-                                <option value="8">8</option>
-                                <option value="9">9</option>
-                                <option value="10">10</option>
+                                <option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
                             </select>
                         </label>
                         <span class="text-xs font-bold text-[#ff3b6b]" aria-hidden="true">➔</span>
@@ -1163,26 +1168,16 @@
                             <span>Đến số:</span>
                             <select id="customRangeEndSelect" onchange="updateCustomRangeEnd(this.value)"
                                 class="font-num bg-white border-2 border-[#ff85a8] text-[#c9184a] text-sm rounded-xl px-2 py-0.5 min-w-[54px] text-center focus:outline-none focus:border-[#ff3b6b]">
-                                <option value="1">1</option>
-                                <option value="2">2</option>
-                                <option value="3" selected>3</option>
-                                <option value="4">4</option>
-                                <option value="5">5</option>
-                                <option value="6">6</option>
-                                <option value="7">7</option>
-                                <option value="8">8</option>
-                                <option value="9">9</option>
-                                <option value="10">10</option>
+                                <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option>
                             </select>
                         </label>
                     </div>
-                    <!-- Dải chọn trực tiếp từng chữ số 1–10 (bật/tắt tự do để luyện các số rời rạc) -->
                     <p class="text-[10px] font-semibold text-[#8A5A70] text-center leading-tight">
-                        Chạm từng số bên dưới để bật/tắt tự do (VD: chọn riêng 3, 7, 9):
+                        Chạm từng số bên dưới để bật/tắt tự do (0–20):
                     </p>
-                    <div id="customRangePreviewStrip" class="grid grid-cols-10 gap-1" role="group" aria-label="Chọn từng chữ số từ 1 đến 10"></div>
+                    <div id="customRangePreviewStrip" class="grid grid-cols-7 gap-1" role="group" aria-label="Chọn từng chữ số từ 0 đến 20"></div>
                     <p id="customRangeSummaryText" class="text-[10px] sm:text-[11px] font-bold text-[#9e1f47] text-center leading-tight">
-                        🎯 Luyện 3 số: 1, 2, 3 • Chạm các số ở trên để bật/tắt tùy ý!
+                        🎯 Chạm các số ở trên để bật/tắt tùy ý!
                     </p>
                 </div>
             </div>
@@ -1849,35 +1844,44 @@
                     </div>
 
                     <div class="duel-setup-section">
-                        <div class="duel-sec-title"><span>5. Phạm vi chữ số (1–10):</span></div>
-                        <div class="grid grid-cols-4 gap-1.5">
-                            <button type="button" id="duelOptLevel_1-5" onclick="DuelMode.setPendingOption('levelKey', '1-5')" class="duel-opt-btn font-num">1–5</button>
-                            <button type="button" id="duelOptLevel_5-10" onclick="DuelMode.setPendingOption('levelKey', '5-10')" class="duel-opt-btn font-num">5–10</button>
-                            <button type="button" id="duelOptLevel_1-10" onclick="DuelMode.setPendingOption('levelKey', '1-10')" class="duel-opt-btn font-num">1–10</button>
-                            <button type="button" id="duelOptLevel_custom" onclick="DuelMode.setPendingOption('levelKey', 'custom')" class="duel-opt-btn">🎯 Chọn</button>
+                        <div class="duel-sec-title"><span>5. Chọn nội dung đấu (Trọn bộ Math K • Unit 1–3):</span></div>
+                        <div class="grid grid-cols-2 gap-1.5 mb-1.5">
+                            <button type="button" id="duelTabBtn_roadmap" onclick="DuelMode.setPendingSetupTab('roadmap')" class="duel-opt-btn">
+                                🗺️ Theo Lộ Trình
+                            </button>
+                            <button type="button" id="duelTabBtn_free" onclick="DuelMode.setPendingSetupTab('free')" class="duel-opt-btn">
+                                🎛️ Chọn Tự Do
+                            </button>
                         </div>
-                        <div id="duelCustomNumWrap" class="hidden">
-                            <div id="duelCustomNumStrip" class="duel-num-strip"></div>
-                        </div>
-                    </div>
 
-                    <div class="duel-setup-section">
-                        <div class="duel-sec-title">
-                            <span>6. Dạng bài tập đối kháng:</span>
-                            <span id="duelModesCountBadge" class="duel-pill-on">8/8 dạng</span>
+                        <!-- TAB 1 ĐỐI KHÁNG: THEO CHẶNG LỘ TRÌNH -->
+                        <div id="duelPanelRoadmap" class="flex flex-col gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
+                            <div id="duelRoadmapStagesList" class="flex flex-col gap-1.5"></div>
                         </div>
-                        <button type="button" id="duelOptMode_all" onclick="DuelMode.selectAllPendingModes()" class="duel-opt-btn">
-                            🎲 Trộn tất cả 8 dạng bài tập
-                        </button>
-                        <div class="duel-modes-grid">
-                            <button type="button" id="duelOptMode_classic" onclick="DuelMode.togglePendingMode('classic')" class="duel-opt-btn duel-mode-item-btn">🍎 Đếm hình cơ bản</button>
-                            <button type="button" id="duelOptMode_ten_frame_count" onclick="DuelMode.togglePendingMode('ten_frame_count')" class="duel-opt-btn duel-mode-item-btn">🟩 Đếm Khung 10 ô</button>
-                            <button type="button" id="duelOptMode_ten_frame_make" onclick="DuelMode.togglePendingMode('ten_frame_make')" class="duel-opt-btn duel-mode-item-btn">🥕 Thêm Khung 10 ô</button>
-                            <button type="button" id="duelOptMode_make_quantity" onclick="DuelMode.togglePendingMode('make_quantity')" class="duel-opt-btn duel-mode-item-btn">🌸 Tạo &amp; Tô số lượng</button>
-                            <button type="button" id="duelOptMode_scene_count" onclick="DuelMode.togglePendingMode('scene_count')" class="duel-opt-btn duel-mode-item-btn">🏡 Tìm trong tranh</button>
-                            <button type="button" id="duelOptMode_compare_more_less" onclick="DuelMode.togglePendingMode('compare_more_less')" class="duel-opt-btn duel-mode-item-btn">⚖️ So sánh Nhiều–Ít</button>
-                            <button type="button" id="duelOptMode_order_sequence" onclick="DuelMode.togglePendingMode('order_sequence')" class="duel-opt-btn duel-mode-item-btn">🚗 Thứ tự &amp; Dãy số</button>
-                            <button type="button" id="duelOptMode_position_spatial" onclick="DuelMode.togglePendingMode('position_spatial')" class="duel-opt-btn duel-mode-item-btn">🧭 Vị trí không gian</button>
+
+                        <!-- TAB 2 ĐỐI KHÁNG: CHỌN TỰ DO DẢI SỐ 0–20 & DẠNG BÀI -->
+                        <div id="duelPanelFree" class="hidden flex flex-col gap-2">
+                            <div class="grid grid-cols-4 gap-1">
+                                <button type="button" id="duelOptLevel_1-5" onclick="DuelMode.setPendingOption('levelKey', '1-5')" class="duel-opt-btn font-num">1–5</button>
+                                <button type="button" id="duelOptLevel_5-10" onclick="DuelMode.setPendingOption('levelKey', '5-10')" class="duel-opt-btn font-num">5–10</button>
+                                <button type="button" id="duelOptLevel_1-10" onclick="DuelMode.setPendingOption('levelKey', '1-10')" class="duel-opt-btn font-num">1–10</button>
+                                <button type="button" id="duelOptLevel_0-12" onclick="DuelMode.setPendingOption('levelKey', '0-12')" class="duel-opt-btn font-num">0–12</button>
+                                <button type="button" id="duelOptLevel_10-20" onclick="DuelMode.setPendingOption('levelKey', '10-20')" class="duel-opt-btn font-num">10–20</button>
+                                <button type="button" id="duelOptLevel_0-20" onclick="DuelMode.setPendingOption('levelKey', '0-20')" class="duel-opt-btn font-num">0–20</button>
+                                <button type="button" id="duelOptLevel_custom" onclick="DuelMode.setPendingOption('levelKey', 'custom')" class="col-span-2 duel-opt-btn">🎯 Chọn 0–20</button>
+                            </div>
+                            <div id="duelCustomNumWrap" class="hidden">
+                                <div id="duelCustomNumStrip" class="duel-num-strip"></div>
+                            </div>
+
+                            <div class="duel-sec-title mt-0.5">
+                                <span>Dạng bài tập đối kháng:</span>
+                                <span id="duelModesCountBadge" class="duel-pill-on">8/22 dạng</span>
+                            </div>
+                            <button type="button" id="duelOptMode_all" onclick="DuelMode.selectAllPendingModes()" class="duel-opt-btn">
+                                🎲 Trộn tất cả dạng đối kháng
+                            </button>
+                            <div id="duelDynamicModesGrid" class="duel-modes-grid max-h-[145px] overflow-y-auto pr-0.5"></div>
                         </div>
                     </div>
                 </div>
@@ -1927,12 +1931,23 @@
         </div>
     </div>
 
-    <!-- Mã nguồn trò chơi tách mô-đun gọn gàng, tải song song không chặn hiển thị -->
-    <script src="./js/data.js" defer></script>
-    <script src="./js/audio.js?v=duel1" defer></script>
-    <script src="./js/tracing.js" defer></script>
-    <script src="./js/exercises.js" defer></script>
-    <script src="./js/game.js" defer></script>
-    <script src="./js/duel.js?v=duel2" defer></script>
+    <!-- Mã nguồn trò chơi tách mô-đun gọn gàng, tải theo đúng thứ tự phụ thuộc -->
+    <script src="./js/data.js?v=u3" defer></script>
+    <script src="./js/progress-store.js?v=u3" defer></script>
+    <script src="./js/audio.js?v=u3" defer></script>
+    <script src="./js/exercises/registry.js?v=u3" defer></script>
+    <script src="./js/components/svg-widgets.js?v=u3" defer></script>
+    <script src="./js/exercises/unit1-art.js?v=u3" defer></script>
+    <script src="./js/exercises/unit1-ch23.js?v=u3" defer></script>
+    <script src="./js/exercises/unit1-ch45.js?v=u3" defer></script>
+    <script src="./js/exercises/unit2-ch67.js?v=u3" defer></script>
+    <script src="./js/exercises/unit2-ch89.js?v=u3" defer></script>
+    <script src="./js/exercises/unit3-ch1011.js?v=u3" defer></script>
+    <script src="./js/exercises/unit3-ch1213.js?v=u3" defer></script>
+    <script src="./js/roadmap.js?v=u3" defer></script>
+    <script src="./js/tracing.js?v=u3" defer></script>
+    <script src="./js/exercises.js?v=u3" defer></script>
+    <script src="./js/game.js?v=u3" defer></script>
+    <script src="./js/duel.js?v=u3" defer></script>
 </body>
 </html>

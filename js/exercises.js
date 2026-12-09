@@ -227,14 +227,20 @@ function setupAndRenderStageExercise(currentTask, customBannerMsg = null) {
     const modeKey = (currentTask.modeKey && EXERCISE_MODES[currentTask.modeKey])
         ? currentTask.modeKey
         : 'classic';
-    const targetNum = currentTask.num;
     const seed = currentTask.variantSeed || 0;
 
     // Cập nhật huy hiệu tên dạng bài trên thanh câu hỏi
     const modeCfg = EXERCISE_MODES[modeKey] || EXERCISE_MODES['classic'];
     const modeBadgeEl = document.getElementById('exerciseTypeTag');
     if (modeBadgeEl) {
-        modeBadgeEl.textContent = state.singleAnswerMode ? `👀 ${modeCfg.shortTag}` : modeCfg.shortTag;
+        const reviewPrefix = currentTask.isSpiralReview ? '🔁 Ôn • ' : '';
+        modeBadgeEl.textContent = `${reviewPrefix}${state.singleAnswerMode ? '👀 ' : ''}${modeCfg.shortTag}`;
+    }
+
+    // Nếu dạng bài đăng ký qua ExerciseRegistry (Chặng 2 -> 5+) -> ủy quyền cho Adapter dùng chung
+    if (typeof ExerciseRegistry !== 'undefined' && ExerciseRegistry.has(modeKey)) {
+        ExerciseRegistry.mountAdventure(currentTask, customBannerMsg);
+        return;
     }
 
     switch (modeKey) {
@@ -285,10 +291,10 @@ function setupAndRenderStageExercise(currentTask, customBannerMsg = null) {
 }
 
 /* =========================================================================
- * DẠNG 1: ĐẾM HÌNH CƠ BẢN (CLASSIC)
+ * DẠNG 1: ĐẾM HÌNH CƠ BẢN (CLASSIC — HỖ TRỢ ĐẦY ĐỦ 0 – 20)
  * ========================================================================= */
 function setupClassicCountExercise(currentTask, customBannerMsg) {
-    const targetNum = currentTask.num;
+    const targetNum = Math.max(0, Math.min(20, Number(currentTask.num) || 0));
     const itemTheme = COUNTABLE_THEMES[currentTask.themeIdx % COUNTABLE_THEMES.length];
 
     state.activeExercise = {
@@ -297,8 +303,32 @@ function setupClassicCountExercise(currentTask, customBannerMsg) {
         usesCustomActionBar: false
     };
     const isSingle = Boolean(state.singleAnswerMode);
+    const stageArea = document.getElementById('exerciseStageArea');
+
+    // Trường hợp Số 0 (Lesson 18 — Zero Concept)
+    if (targetNum === 0) {
+        state.currentQuestionSpeech = isSingle
+            ? `Đây là số không! Trên đĩa không có ${itemTheme.name} nào cả. Bé chạm số không bên dưới để tập viết nhé!`
+            : `Trên đĩa có bao nhiêu ${itemTheme.name}? Đĩa trống trơn không có cái nào cả, bé chọn số mấy nhỉ?`;
+
+        stageArea.innerHTML = `
+            <div class="ex-classic-wrap flex items-center justify-center gap-3 sm:gap-5 px-1" data-density="few">
+                ${renderStageMysteryBoxHTML()}
+                <div class="flex flex-col items-center justify-center bg-white/95 border-2 border-dashed border-[#FDA4AF] rounded-2xl px-6 py-4 shadow-sm min-w-[170px] sm:min-w-[220px]">
+                    <div class="text-3xl sm:text-4xl mb-1 opacity-70">🍽️</div>
+                    <div class="text-xs sm:text-sm font-bold text-[#9E1F47]">Trống trơn — Không có gì!</div>
+                </div>
+            </div>
+        `;
+        const defaultBanner = isSingle
+            ? `👀 Số 0: Không có ${itemTheme.name} nào cả! Bé chạm số 0 bên dưới nhé!`
+            : `🍽️ Trên đĩa có bao nhiêu ${itemTheme.name}? (Không có cái nào là số mấy nhỉ?)`;
+        setFeedback(customBannerMsg || defaultBanner, customBannerMsg ? 'encourage' : 'normal');
+        return;
+    }
+
     state.currentQuestionSpeech = isSingle
-        ? `Đây là số ${targetNum}! Có ${targetNum} ${itemTheme.name}. Bé chạm đếm qua rồi bấm vào số ${targetNum} bên dưới để tập viết nhé!`
+        ? `Đây là số ${targetNum}! Có ${targetNum} ${itemTheme.name}. Bé chạm đếm qua rồi bấm vào số ${targetNum} bên dưới nhé!`
         : `Có bao nhiêu ${itemTheme.name}? Bé chạm từng hình để đếm rồi chọn số nhé!`;
 
     const density = targetNum <= 3 ? 'few' : (targetNum <= 6 ? 'mid' : 'many');
@@ -310,6 +340,9 @@ function setupClassicCountExercise(currentTask, customBannerMsg) {
     } else if (targetNum <= 6) {
         sizeClass = 'w-12 h-12 sm:w-[60px] sm:h-[60px]';
         gridWidthClass = 'max-w-[190px] sm:max-w-[255px]';
+    } else if (targetNum > 10) {
+        sizeClass = 'w-8 h-8 sm:w-10 sm:h-10';
+        gridWidthClass = 'max-w-[340px] sm:max-w-[440px]';
     }
 
     let itemsHTML = '';
@@ -319,25 +352,24 @@ function setupClassicCountExercise(currentTask, customBannerMsg) {
                 class="ex-count-item relative ${sizeClass} p-1 rounded-2xl bg-white border-2 border-[#ffc2d4] shadow-sm transition transform active:scale-95 flex items-center justify-center">
                 ${itemTheme.svg}
                 <span id="countBubble_${k}"
-                    class="ex-count-bubble hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#FFFBEB] border border-[#FFB703] text-[11px] flex items-center justify-center shadow-sm">
+                    class="ex-count-bubble hidden absolute -top-1.5 -right-1.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#FFFBEB] border border-[#FFB703] text-[9px] sm:text-[11px] flex items-center justify-center shadow-sm">
                     ⭐
                 </span>
             </button>
         `;
     }
 
-    const stageArea = document.getElementById('exerciseStageArea');
     stageArea.innerHTML = `
-        <div class="ex-classic-wrap flex items-center justify-center gap-3 sm:gap-5 px-1" data-density="${density}">
+        <div class="ex-classic-wrap flex items-center justify-center gap-2.5 sm:gap-4 px-1" data-density="${density}">
             ${renderStageMysteryBoxHTML()}
-            <div id="countingItemsGrid" data-density="${density}" class="ex-count-grid flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 ${gridWidthClass}">
+            <div id="countingItemsGrid" data-density="${density}" class="ex-count-grid flex flex-wrap items-center justify-center gap-1 sm:gap-2 ${gridWidthClass}">
                 ${itemsHTML}
             </div>
         </div>
     `;
 
     const defaultBanner = isSingle
-        ? `👀 Số ${targetNum}: Có ${targetNum} ${itemTheme.name}! Bé xem qua rồi chạm số ${targetNum} bên dưới để tập viết nhé!`
+        ? `👀 Số ${targetNum}: Có ${targetNum} ${itemTheme.name}! Bé xem qua rồi chạm số ${targetNum} bên dưới nhé!`
         : (currentTask.isRetry
             ? `🔁 Câu làm lại! Có bao nhiêu ${itemTheme.name}? Bé đếm thật tỉ mỉ nhé!`
             : `Có bao nhiêu ${itemTheme.name}? 👆 Chạm từng hình để đếm nhé!`);
@@ -345,10 +377,10 @@ function setupClassicCountExercise(currentTask, customBannerMsg) {
 }
 
 /* =========================================================================
- * DẠNG 2: ĐẾM KHUNG 10 Ô (TEN FRAME COUNT — LESSON 2)
+ * DẠNG 2: ĐẾM KHUNG 10 Ô (TEN FRAME COUNT — LESSON 2 & MẸO HÀNG 5 LESSON 22)
  * ========================================================================= */
 function setupTenFrameCountExercise(currentTask, customBannerMsg) {
-    const targetNum = currentTask.num;
+    const targetNum = Math.max(0, Math.min(10, Number(currentTask.num) || 0));
     const tfTheme = TEN_FRAME_ITEMS[(currentTask.themeIdx + currentTask.obsIdx) % TEN_FRAME_ITEMS.length];
     const isSingle = Boolean(state.singleAnswerMode);
 
@@ -357,9 +389,16 @@ function setupTenFrameCountExercise(currentTask, customBannerMsg) {
         usesNumberKeypad: true,
         usesCustomActionBar: false
     };
-    state.currentQuestionSpeech = isSingle
-        ? `Trong khung mười ô có đúng ${targetNum} ${tfTheme.name}. Bé chạm đếm qua rồi bấm vào số ${targetNum} bên dưới để tập viết nhé!`
-        : `Trong khung mười ô có bao nhiêu ${tfTheme.name}? Bé đếm rồi chọn chữ số đúng nhé!`;
+    const topRowFullHint = targetNum >= 6
+        ? ' Mẹo nhỏ: cả hàng trên đã đủ 5 rồi, bé đếm tiếp từ 5 nhé!'
+        : '';
+    state.currentQuestionSpeech = targetNum === 0
+        ? (isSingle
+            ? `Khung mười ô đang trống trơn, có 0 ${tfTheme.name}. Bé chạm số 0 bên dưới nhé!`
+            : `Khung mười ô có bao nhiêu ${tfTheme.name}? Không có ô nào đầy cả, bé chọn số mấy nhỉ?`)
+        : (isSingle
+            ? `Trong khung mười ô có đúng ${targetNum} ${tfTheme.name}. Bé chạm đếm qua rồi bấm vào số ${targetNum} bên dưới nhé!`
+            : `Trong khung mười ô có bao nhiêu ${tfTheme.name}?${topRowFullHint} Bé đếm rồi chọn chữ số đúng nhé!`);
 
     let cellsHTML = '';
     for (let i = 1; i <= 10; i++) {
@@ -385,7 +424,7 @@ function setupTenFrameCountExercise(currentTask, customBannerMsg) {
             ${renderStageMysteryBoxHTML()}
             <div class="ex-tenframe-board w-full min-w-0 max-w-[270px] sm:max-w-[340px] flex flex-col items-center">
                 <div class="ex-tenframe-label text-[10px] sm:text-xs font-bold text-[#15803D] bg-[#DCFCE7] border border-[#86EFAC] px-2.5 py-0.5 rounded-full mb-1">
-                    🟩 Khung 10 ô (2 hàng × 5 ô)
+                    ${targetNum >= 6 ? '💡 Hàng trên đủ 5 — đếm tiếp từ 5!' : '🟩 Khung 10 ô (2 hàng × 5 ô)'}
                 </div>
                 <div class="w-full grid grid-cols-5 gap-[2.5px] bg-[#22C55E] p-[3px] rounded-xl shadow-md">
                     ${cellsHTML}
@@ -394,9 +433,11 @@ function setupTenFrameCountExercise(currentTask, customBannerMsg) {
         </div>
     `;
 
-    const promptText = isSingle
-        ? `👀 Khung 10 ô có đúng ${targetNum} ${tfTheme.name}! Bé xem qua rồi chạm số ${targetNum} bên dưới để tập viết nhé!`
-        : `🟩 Trong khung 10 ô có bao nhiêu ${tfTheme.name}? 👆 Chạm đếm và chọn số nhé!`;
+    const promptText = targetNum === 0
+        ? `🟩 Khung 10 ô trống trơn — có bao nhiêu ${tfTheme.name}? (Số 0 đấy nhé!)`
+        : (isSingle
+            ? `👀 Khung 10 ô có đúng ${targetNum} ${tfTheme.name}! Bé xem qua rồi chạm số ${targetNum} bên dưới nhé!`
+            : `🟩 Trong khung 10 ô có bao nhiêu ${tfTheme.name}?${targetNum >= 6 ? ' (Hàng trên = 5, đếm tiếp nhé!)' : ' 👆 Chạm đếm và chọn số nhé!'}`);
     setFeedback(customBannerMsg || promptText, customBannerMsg ? 'encourage' : 'normal');
 }
 
@@ -1058,18 +1099,145 @@ function submitMakeQuantityAnswer() {
 }
 
 /* =========================================================================
- * DẠNG 5: TÌM & ĐẾM CHI TIẾT TRONG TRANH (SCENE COUNT — LESSON 1, 3, 6)
+ * DẠNG 5: TÌM & ĐẾM CHI TIẾT TRONG TRANH (SCENE COUNT — L1, L3, L6, L9, L17, L35)
  * ========================================================================= */
 function setupSceneCountExercise(currentTask, customBannerMsg, seed) {
-    const targetNum = currentTask.num;
-    const sceneIdx = seed % 4; // 0: Ngôi nhà Rosie (chim đỏ) | 1: Ngọn đồi (cừu trắng) | 2: Cá vằn vàng | 3: Bọ rùa chấm tròn
+    const rawNum = Math.max(1, Math.min(11, Number(currentTask.num) || 1));
+    // Nếu đang ở Chặng 3/5 hoặc số > 10 -> ưu tiên tranh Safari / Vườn táo / Nông trại
+    let sceneIdx = seed % 7;
+    if (rawNum > 10) sceneIdx = (seed % 2 === 0) ? 5 : 6;
+    else if (currentTask.stageId === 'u1_s3') sceneIdx = (seed % 2 === 0) ? 5 : 4;
+    else if (currentTask.stageId === 'u1_s5') sceneIdx = 6;
+
+    const targetNum = sceneIdx <= 3 ? Math.min(10, rawNum) : rawNum;
 
     let sceneTitle = '';
     let targetItemName = '';
     let distractorName = '';
     let sceneSVG = '';
 
-    if (sceneIdx === 0) {
+    if (sceneIdx === 4) {
+        // Nông trại vùng quê (In the Country — Lesson 9, Book p.18): Đếm chú vịt vàng (tối đa 11)
+        targetItemName = 'chú vịt vàng ở nông trại';
+        distractorName = 'đụn rơm vàng';
+        sceneTitle = '🌾 Nông trại vùng quê (L9)';
+        const duckCoords = [
+            [64, 152], [108, 166], [154, 148], [198, 168], [244, 150],
+            [284, 168], [86, 126], [136, 178], [222, 130], [268, 130], [176, 126]
+        ];
+        let ducksSVG = '';
+        for (let i = 0; i < targetNum; i++) {
+            const [dx, dy] = duckCoords[i];
+            ducksSVG += `
+                <g id="sceneTarget_${i + 1}" data-counted="0" onclick="tapSceneTarget(${i + 1}, event)" class="cursor-pointer">
+                    <circle id="sceneRing_${i + 1}" cx="${dx}" cy="${dy}" r="14" fill="none" stroke="#F59E0B" stroke-width="2.8" opacity="0"/>
+                    <ellipse cx="${dx}" cy="${dy + 3}" rx="9" ry="6" fill="#FACC15" stroke="#CA8A04" stroke-width="1.3"/>
+                    <circle cx="${dx + 7}" cy="${dy - 3}" r="4.8" fill="#FDE047" stroke="#CA8A04" stroke-width="1.2"/>
+                    <polygon points="${dx + 11},${dy - 4} ${dx + 16},${dy - 2} ${dx + 11},${dy}" fill="#F97316"/>
+                    <circle cx="${dx + 8}" cy="${dy - 4}" r="1" fill="#1E293B"/>
+                </g>
+            `;
+        }
+        sceneSVG = `
+            <svg viewBox="0 0 330 205" class="w-full h-full rounded-2xl border-2 border-[#FDE68A] shadow-sm bg-gradient-to-b from-[#BAE6FD] via-[#E0F2FE] to-[#86EFAC]">
+                <circle cx="285" cy="34" r="18" fill="#FDE047"/>
+                <!-- Chuồng bò đỏ nông trại -->
+                <rect x="26" y="46" width="84" height="62" fill="#EF4444" stroke="#991B1B" stroke-width="2.2"/>
+                <polygon points="18,48 68,18 118,48" fill="#B91C1C" stroke="#7F1D1D" stroke-width="2.2"/>
+                <rect x="52" y="72" width="32" height="36" fill="#FEF2F2" stroke="#991B1B" stroke-width="2"/>
+                <line x1="52" y1="72" x2="84" y2="108" stroke="#991B1B" stroke-width="2"/>
+                <line x1="84" y1="72" x2="52" y2="108" stroke="#991B1B" stroke-width="2"/>
+                <!-- Đồi cỏ & Ao nước -->
+                <rect x="0" y="106" width="330" height="99" fill="#4ADE80"/>
+                <ellipse cx="176" cy="156" rx="126" ry="38" fill="#7DD3FC" stroke="#38BDF8" stroke-width="2.5"/>
+                <!-- Đụn rơm gây nhiễu -->
+                <g onclick="tapSceneDistractor('${distractorName}', '${targetItemName}', event)" class="cursor-pointer">
+                    <ellipse cx="222" cy="98" rx="22" ry="14" fill="#F59E0B" stroke="#B45309" stroke-width="1.8"/>
+                    <ellipse cx="264" cy="100" rx="18" ry="12" fill="#F59E0B" stroke="#B45309" stroke-width="1.8"/>
+                </g>
+                ${ducksSVG}
+            </svg>
+        `;
+    } else if (sceneIdx === 5) {
+        // Thảo nguyên Safari (On Safari — Lesson 17, Book p.31): Đếm chú hươu cao cổ / sư tử con (tối đa 11)
+        targetItemName = 'chú sư tử con trên thảo nguyên';
+        distractorName = 'cây keo châu Phi';
+        sceneTitle = '🦁 Thảo nguyên Safari (L17)';
+        const lionCoords = [
+            [56, 150], [98, 134], [142, 160], [186, 138], [230, 158],
+            [274, 140], [74, 176], [122, 118], [208, 176], [254, 174], [164, 118]
+        ];
+        let lionsSVG = '';
+        for (let i = 0; i < targetNum; i++) {
+            const [lx, ly] = lionCoords[i];
+            lionsSVG += `
+                <g id="sceneTarget_${i + 1}" data-counted="0" onclick="tapSceneTarget(${i + 1}, event)" class="cursor-pointer">
+                    <circle id="sceneRing_${i + 1}" cx="${lx}" cy="${ly}" r="15" fill="none" stroke="#EF4444" stroke-width="2.8" opacity="0"/>
+                    <circle cx="${lx}" cy="${ly}" r="10.5" fill="#D97706"/>
+                    <circle cx="${lx}" cy="${ly}" r="7.2" fill="#FCD34D"/>
+                    <circle cx="${lx - 5}" cy="${ly - 7}" r="2.8" fill="#F59E0B"/>
+                    <circle cx="${lx + 5}" cy="${ly - 7}" r="2.8" fill="#F59E0B"/>
+                    <circle cx="${lx - 2.4}" cy="${ly - 1}" r="1.2" fill="#1E293B"/>
+                    <circle cx="${lx + 2.4}" cy="${ly - 1}" r="1.2" fill="#1E293B"/>
+                    <polygon points="${lx - 2},${ly + 1.5} ${lx + 2},${ly + 1.5} ${lx},${ly + 3.8}" fill="#92400E"/>
+                </g>
+            `;
+        }
+        sceneSVG = `
+            <svg viewBox="0 0 330 205" class="w-full h-full rounded-2xl border-2 border-[#FDBA74] shadow-sm bg-gradient-to-b from-[#FFEDD5] via-[#FEF3C7] to-[#FDE68A]">
+                <circle cx="268" cy="42" r="24" fill="#FB923C" opacity="0.85"/>
+                <path d="M 0 112 Q 165 86 330 112 L 330 205 L 0 205 Z" fill="#D9F99D" stroke="#A3E635" stroke-width="2"/>
+                <!-- Cây keo Safari gây nhiễu -->
+                <g onclick="tapSceneDistractor('${distractorName}', '${targetItemName}', event)" class="cursor-pointer">
+                    <rect x="44" y="56" width="8" height="46" fill="#78350F"/>
+                    <ellipse cx="48" cy="52" rx="34" ry="12" fill="#15803D"/>
+                    <rect x="278" y="64" width="7" height="40" fill="#78350F"/>
+                    <ellipse cx="282" cy="60" rx="28" ry="10" fill="#16A34A"/>
+                </g>
+                ${lionsSVG}
+            </svg>
+        `;
+    } else if (sceneIdx === 6) {
+        // Vườn táo Antonio (Lesson 35, Book p.67): Đếm quả táo đỏ trên cây (tối đa 11)
+        targetItemName = 'quả táo đỏ trên cây';
+        distractorName = 'chú bướm vàng';
+        sceneTitle = '🍎 Vườn táo của Antonio (L35)';
+        const appleCoords = [
+            [118, 72], [156, 56], [196, 68], [228, 92], [102, 102],
+            [144, 96], [182, 100], [216, 124], [128, 126], [168, 126], [164, 78]
+        ];
+        let applesSVG = '';
+        for (let i = 0; i < targetNum; i++) {
+            const [ax, ay] = appleCoords[i];
+            applesSVG += `
+                <g id="sceneTarget_${i + 1}" data-counted="0" onclick="tapSceneTarget(${i + 1}, event)" class="cursor-pointer">
+                    <circle id="sceneRing_${i + 1}" cx="${ax}" cy="${ay}" r="13" fill="none" stroke="#FDE047" stroke-width="3" opacity="0"/>
+                    <circle cx="${ax}" cy="${ay}" r="8.5" fill="#EF4444" stroke="#991B1B" stroke-width="1.3"/>
+                    <path d="M ${ax} ${ay - 8} Q ${ax + 3} ${ay - 12} ${ax + 6} ${ay - 10}" stroke="#4D7C0F" stroke-width="2" fill="none"/>
+                    <circle cx="${ax - 3}" cy="${ay - 2}" r="2" fill="#FCA5A5" opacity="0.8"/>
+                </g>
+            `;
+        }
+        sceneSVG = `
+            <svg viewBox="0 0 330 205" class="w-full h-full rounded-2xl border-2 border-[#86EFAC] shadow-sm bg-gradient-to-b from-[#E0F2FE] to-[#DCFCE7]">
+                <rect x="0" y="168" width="330" height="37" fill="#4ADE80"/>
+                <!-- Thân cây táo lớn -->
+                <rect x="148" y="122" width="34" height="58" rx="6" fill="#92400E" stroke="#78350F" stroke-width="2"/>
+                <circle cx="122" cy="96" r="46" fill="#22C55E" stroke="#15803D" stroke-width="2"/>
+                <circle cx="206" cy="98" r="46" fill="#22C55E" stroke="#15803D" stroke-width="2"/>
+                <circle cx="165" cy="72" r="52" fill="#22C55E" stroke="#15803D" stroke-width="2"/>
+                <circle cx="165" cy="96" r="48" fill="#22C55E"/>
+                <!-- Bướm vàng gây nhiễu -->
+                <g onclick="tapSceneDistractor('${distractorName}', '${targetItemName}', event)" class="cursor-pointer">
+                    <ellipse cx="46" cy="56" rx="8" ry="5" fill="#FDE047" stroke="#CA8A04" stroke-width="1.2"/>
+                    <ellipse cx="56" cy="56" rx="8" ry="5" fill="#FDE047" stroke="#CA8A04" stroke-width="1.2"/>
+                    <ellipse cx="282" cy="64" rx="7" ry="4.5" fill="#FDE047" stroke="#CA8A04" stroke-width="1.2"/>
+                    <ellipse cx="290" cy="64" rx="7" ry="4.5" fill="#FDE047" stroke="#CA8A04" stroke-width="1.2"/>
+                </g>
+                ${applesSVG}
+            </svg>
+        `;
+    } else if (sceneIdx === 0) {
         // Ngôi nhà cổ tích của Rosie (Lesson 6): Đếm chú chim đỏ (xen lẫn hoa tím)
         targetItemName = 'chú chim đỏ';
         distractorName = 'khóm hoa tím';
@@ -1488,12 +1656,63 @@ function pickCompareGroup(idx) {
 }
 
 /* =========================================================================
- * DẠNG 7: THỨ TỰ SỰ KIỆN 1-2-3 (LESSON 4) & ĐOÀN XE SỐ QUA ĐỒI (LESSON 1)
+ * DẠNG 7: THỨ TỰ SỰ KIỆN 1-2-3 (L4), ĐOÀN XE QUA ĐỒI (L1) & ĐIỀN SỐ KHUYẾT (L14, L27)
  * ========================================================================= */
 function setupOrderSequenceExercise(currentTask, customBannerMsg, seed) {
-    const targetNum = currentTask.num;
+    const targetNum = Number(currentTask.num) || 1;
     const cfg = getActiveLevelConfig();
     const isSingle = Boolean(state.singleAnswerMode);
+
+    // Ưu tiên nhánh Điền số khuyết khi ở Chặng 2 / Chặng 4 hoặc theo seed % 3 === 2
+    const forceMissing = currentTask.stageId === 'u1_s2' || currentTask.stageId === 'u1_s4';
+    const useMissingNum = forceMissing || (seed % 3 === 2);
+
+    if (useMissingNum) {
+        const minSeqStart = Math.max(0, Math.min(targetNum - 2, 15));
+        const seqLen = 5;
+        let start = Math.max(0, targetNum - ((seed % 3) + 1));
+        if (start + seqLen - 1 > 20) start = Math.max(0, 20 - seqLen + 1);
+        const seqNums = [];
+        for (let i = 0; i < seqLen; i++) seqNums.push(start + i);
+        let missingVal = targetNum;
+        if (!seqNums.includes(missingVal)) {
+            missingVal = seqNums[2];
+        }
+        const missingIdx = seqNums.indexOf(missingVal);
+
+        const choicePool = typeof ExerciseRegistry !== 'undefined'
+            ? ExerciseRegistry.buildSmartChoices(missingVal, cfg.numbers, 5, Math.max(0, start - 2), Math.min(20, start + seqLen + 2))
+            : [missingVal];
+
+        const speech = isSingle
+            ? `Dãy số đầy đủ là ${seqNums.join(', ')}. Số nằm ở ô dấu hỏi là số ${missingVal}. Bé xem qua rồi bấm nút bên dưới nhé!`
+            : `Trong dãy số này có một ô đang bị thiếu! Bé đếm nối tiếp từ ${seqNums[0]} để tìm xem số nào bị khuyết nhé!`;
+
+        state.activeExercise = {
+            modeKey: 'order_sequence',
+            subMode: 'missing_number',
+            usesNumberKeypad: false,
+            usesCustomActionBar: isSingle,
+            singleAnswerPreview: isSingle,
+            targetNum: missingVal,
+            seqNums,
+            missingIdx,
+            filled: isSingle,
+            choices: isSingle ? [missingVal] : choicePool,
+            actionBarHTML: isSingle
+                ? buildSingleAnswerConfirmBarHTML(`Đã xem số khuyết ${missingVal} — Tiếp tục!`)
+                : ''
+        };
+        state.currentQuestionSpeech = speech;
+
+        renderMissingNumberUI();
+        const banner = isSingle
+            ? `👀 Dãy số đầy đủ: ${seqNums.join(' – ')}! Ô bị khuyết chính là số ${missingVal}!`
+            : `🔢 Điền số còn thiếu vào ô dấu [?] trong dãy số nhé!`;
+        setFeedback(customBannerMsg || banner, customBannerMsg ? 'encourage' : 'normal');
+        return;
+    }
+
     const useCarsHill = seed % 2 === 1 && cfg.numbers.length >= 2;
 
     if (!useCarsHill) {
@@ -1764,6 +1983,84 @@ function tapHillCar(idx) {
             `😊 Chưa đúng thứ tự! Mình cần chiếc xe nhỏ nhất còn lại (số ${expectedNum}) đi trước nhé!`,
             `Chưa đúng thứ tự rồi, bé chọn xe số nhỏ hơn đi trước nhé!`,
             { wrongPickLabel: `chọn xe ${car.num}` }
+        );
+    }
+}
+
+function renderMissingNumberUI() {
+    const ex = state.activeExercise;
+    if (!ex || ex.subMode !== 'missing_number') return;
+
+    const slotsHTML = ex.seqNums.map((n, idx) => {
+        const isMissing = idx === ex.missingIdx;
+        if (isMissing) {
+            return `
+                <div class="w-11 h-12 sm:w-14 sm:h-14 rounded-2xl border-[3px] flex items-center justify-center font-num text-2xl sm:text-3xl shadow-sm transition ${
+                    ex.filled
+                        ? 'bg-[#DCFCE7] border-[#22C55E] text-[#15803D] scale-105'
+                        : 'bg-[#FEF9C3] border-dashed border-[#F59E0B] text-[#B45309] animate-pulse'
+                }">
+                    ${ex.filled ? n : '?'}
+                </div>
+            `;
+        }
+        return `
+            <div class="w-11 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white border-2 border-[#BAE6FD] text-[#0369A1] font-num text-2xl sm:text-3xl flex items-center justify-center shadow-sm">
+                ${n}
+            </div>
+        `;
+    }).join('<span class="text-[#94A3B8] font-bold text-sm">➔</span>');
+
+    const choicesHTML = ex.singleAnswerPreview ? '' : `
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
+            ${ex.choices.map(v => `
+                <button type="button" id="missingChoice_${v}" onclick="pickMissingNumberChoice(${v})"
+                    class="num-card font-num min-w-[52px] h-12 sm:min-w-[60px] sm:h-14 px-3 rounded-2xl text-2xl sm:text-3xl text-[#6D2E46] flex items-center justify-center">
+                    ${v}
+                </button>
+            `).join('')}
+        </div>
+    `;
+
+    const stageArea = document.getElementById('exerciseStageArea');
+    stageArea.innerHTML = `
+        <div class="w-full max-w-[460px] flex flex-col items-center justify-center gap-3 px-1">
+            <div class="text-[11px] sm:text-xs font-bold text-[#0369A1] bg-[#E0F2FE] border border-[#7DD3FC] px-3 py-0.5 rounded-full">
+                🔢 Tìm số còn thiếu trong dãy (Lesson 14 &amp; 27)
+            </div>
+            <div class="w-full flex items-center justify-center gap-1 sm:gap-1.5 bg-[#F0F9FF] border-2 border-[#BAE6FD] rounded-2xl px-2 py-3 shadow-inner">
+                ${slotsHTML}
+            </div>
+            ${choicesHTML}
+        </div>
+    `;
+}
+
+function pickMissingNumberChoice(val) {
+    if (state.isTransitioning) return;
+    const ex = state.activeExercise;
+    if (!ex || ex.subMode !== 'missing_number' || ex.filled) return;
+
+    const btn = document.getElementById(`missingChoice_${val}`);
+    if (val === ex.targetNum) {
+        ex.filled = true;
+        if (btn) btn.classList.add('correct-pick');
+        renderMissingNumberUI();
+        completeInteractiveStage(
+            `Chuẩn rồi! Dãy số đầy đủ là ${ex.seqNums.join(', ')}! Số còn thiếu là số ${ex.targetNum}!`,
+            `🌟 Đúng rồi! Số còn thiếu chính là số ${ex.targetNum}!`,
+            1800,
+            { answerNum: ex.targetNum }
+        );
+    } else {
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('wrong-pick');
+        }
+        registerExerciseMistake(
+            `🤔 Chưa phải số ${val}! Bé đọc nhẩm ${ex.seqNums[0]}, ${ex.seqNums[1]}... xem số nào đứng ở ô dấu hỏi nhé!`,
+            `Chưa phải số ${val}, bé đọc nối tiếp dãy số nhé!`,
+            { wrongPickLabel: `chọn ${val}` }
         );
     }
 }

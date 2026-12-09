@@ -1457,11 +1457,17 @@ function renderNumberCards(currentTask = null) {
     const useShuffled = Boolean(
         !isSingleAnswer &&
         Array.isArray(state.activeKeypadOrder) &&
-        state.activeKeypadOrder.length === cfg.numbers.length
+        state.activeKeypadOrder.length === cfg.numbers.length &&
+        cfg.numbers.length <= 10
     );
-    const displayNumbers = isSingleAnswer && taskRef
+    let displayNumbers = isSingleAnswer && taskRef
         ? [taskRef.num]
         : (useShuffled ? state.activeKeypadOrder : cfg.numbers);
+
+    // Khi phạm vi > 10 số (0–12, 10–20, 0–20...), tự động chọn 6 thẻ đáp án thông minh quanh đáp án đúng cho gọn màn hình!
+    if (!isSingleAnswer && displayNumbers.length > 10 && taskRef && typeof ExerciseRegistry !== 'undefined') {
+        displayNumbers = ExerciseRegistry.buildSmartChoices(taskRef.num, displayNumbers, 6, 0, 20);
+    }
 
     const layout = getKeypadLayoutClasses(displayNumbers.length);
     container.dataset.level = isSingleAnswer ? 'single' : cfg.key;
@@ -2049,12 +2055,15 @@ function buildSessionAnalysisSummary() {
     };
 }
 
-// Hàm dùng chung khi bé hoàn thành phần tương tác của bất kì dạng bài nào -> Phá khiên Phù Thủy hoặc chuyển sang Tập Viết
-function completeInteractiveStage(customSuccessSpeech, customSuccessBanner, delayBeforeTraceMs = 2400) {
+// Hàm dùng chung khi bé hoàn thành phần tương tác của bất kì dạng bài nào -> Phá khiên Phù Thủy, Tập Viết hoặc Đi tiếp (skipTracing)
+function completeInteractiveStage(customSuccessSpeech, customSuccessBanner, delayBeforeTraceMs = 2400, meta = {}) {
     if (!state.queue.length) return;
     const currentTask = state.queue[0];
     const activeTask = getActiveStageExerciseTask(currentTask);
-    const targetNum = activeTask.num;
+    const targetNum = (meta && meta.answerNum !== undefined)
+        ? meta.answerNum
+        : (activeTask.resolvedAnswerNum !== undefined ? activeTask.resolvedAnswerNum : activeTask.num);
+    const modeKey = (meta && meta.modeKey) || activeTask.modeKey || 'classic';
 
     markCurrentSessionAttemptCompleted();
     state.isTransitioning = true;
@@ -2066,11 +2075,25 @@ function completeInteractiveStage(customSuccessSpeech, customSuccessBanner, dela
         return;
     }
 
+    // Xác định câu này CÓ mở Bước 2 Tập viết hay BỎ QUA mượt mà (theo tracePolicy + công tắc adventureTracingEnabled)
+    const numVal = Number(targetNum);
+    const isTraceableNum = Number.isInteger(numVal) && numVal >= 0 && numVal <= 20;
+    let shouldOpenTrace = false;
+    if (meta && meta.forceSkipTrace) {
+        shouldOpenTrace = false;
+    } else if (activeTask.forceTrace && isTraceableNum) {
+        shouldOpenTrace = true;
+    } else if (typeof ExerciseRegistry !== 'undefined') {
+        shouldOpenTrace = ExerciseRegistry.shouldTraceForResult(modeKey, numVal, Boolean(state.adventureTracingEnabled));
+    } else {
+        shouldOpenTrace = Boolean(state.adventureTracingEnabled) && isTraceableNum;
+    }
+
     const roadSign = document.getElementById('roadMysterySign');
     if (roadSign) {
         roadSign.classList.remove('mystery-box-idle');
         roadSign.classList.add('mystery-box-reveal');
-        roadSign.textContent = targetNum;
+        roadSign.textContent = isTraceableNum ? String(numVal) : '✓';
     }
 
     spawnMagicBurst();
@@ -2079,22 +2102,38 @@ function completeInteractiveStage(customSuccessSpeech, customSuccessBanner, dela
     SoundFX.playCorrectFanfare();
     SoundFX.playPetSound(0.18, 1.12);
 
-    if (currentTask.encounterType === 'witch') {
-        speakVietnamese(`Đúng rồi! Số ${targetNum}! Bé viết số ${targetNum} để tung phép cuối đuổi phù thủy nhé!`);
-        setFeedback(`🪄 Chuẩn rồi! Số ${targetNum}! Chuẩn bị viết số ${targetNum} để phá tan khiên cuối của Phù Thủy!`, 'success');
-    } else if (currentTask.encounterType === 'hazard') {
-        const hCfg = getSpecialHazardConfig(currentTask.hazardKey);
-        speakVietnamese(`Đúng rồi! Số ${targetNum}! Viết số ${targetNum} để vượt qua ${hCfg.name} nhé!`);
-        setFeedback(`${hCfg.icon} Đúng rồi! Số ${targetNum}! Chuẩn bị tập viết số ${targetNum} để vượt qua ${hCfg.name}!`, 'success');
-    } else {
-        speakVietnamese(customSuccessSpeech || `Đúng rồi! Số ${targetNum}!`);
-        setFeedback(customSuccessBanner || `🌟 Đúng rồi! Số ${targetNum}! Bé chuẩn bị tập viết số ${targetNum} nhé!`, 'success');
-    }
+    if (shouldOpenTrace) {
+        if (currentTask.encounterType === 'witch') {
+            speakVietnamese(`Đúng rồi! Số ${numVal}! Bé viết số ${numVal} để tung phép cuối đuổi phù thủy nhé!`);
+            setFeedback(`🪄 Chuẩn rồi! Số ${numVal}! Chuẩn bị viết số ${numVal} để phá tan khiên cuối của Phù Thủy!`, 'success');
+        } else if (currentTask.encounterType === 'hazard') {
+            const hCfg = getSpecialHazardConfig(currentTask.hazardKey);
+            speakVietnamese(`Đúng rồi! Số ${numVal}! Viết số ${numVal} để vượt qua ${hCfg.name} nhé!`);
+            setFeedback(`${hCfg.icon} Đúng rồi! Số ${numVal}! Chuẩn bị tập viết số ${numVal} để vượt qua ${hCfg.name}!`, 'success');
+        } else {
+            speakVietnamese(customSuccessSpeech || `Đúng rồi! Số ${numVal}!`);
+            setFeedback(customSuccessBanner || `🌟 Đúng rồi! Số ${numVal}! Bé chuẩn bị tập viết số ${numVal} nhé!`, 'success');
+        }
 
-    scheduleGameTimeout(() => {
-        openNumberTracingStep(targetNum);
-        state.isTransitioning = false;
-    }, delayBeforeTraceMs);
+        scheduleGameTimeout(() => {
+            openNumberTracingStep(numVal);
+            state.isTransitioning = false;
+        }, delayBeforeTraceMs);
+    } else {
+        // Nhánh KHÔNG tập viết: Ăn mừng ngắn rồi gọi thẳng finalizeCompletedStage (vẫn đánh bại Phù Thủy, vượt Vật cản & chọn thưởng bình thường!)
+        const cleanBanner = customSuccessBanner || (isTraceableNum ? `🌟 Chính xác! Số ${numVal}! Tuyệt vời quá!` : `🌟 Tuyệt vời! Bé trả lời chính xác rồi!`);
+        const cleanSpeech = customSuccessSpeech || (isTraceableNum ? `Đúng rồi! Số ${numVal}! Giỏi quá!` : `Tuyệt vời! Bé làm đúng rồi!`);
+        setFeedback(cleanBanner, 'success');
+        speakVietnamese(cleanSpeech);
+
+        if (typeof finalizeCompletedStage === 'function') {
+            finalizeCompletedStage({
+                didTrace: false,
+                targetNum: numVal,
+                waitMs: currentTask.encounterType === 'witch' ? 1950 : 1400
+            });
+        }
+    }
 }
 
 // Hàm dùng chung ghi nhận 1 lần làm sai cho mọi dạng bài (hỗ trợ đầy đủ Dễ, Vừa, Khó, Hoàn hảo & Hàng đợi làm lại)
@@ -2107,6 +2146,14 @@ function registerExerciseMistake(specificHintBanner, specificHintSpeech, mistake
     state.wrongCount++;
     state.stageHasMistake = true;
     recordSessionAttemptMistake(activeTask, currentTask, mistakeMeta);
+
+    // Ghi nhận hạng mục sai nếu đang ở Cổng Kiểm Tra Unit 1 (Lesson 39) hoặc Ôn Bổ Sung (Lesson 40)
+    if ((state.isAssessmentRun || state.isAdditionalPracticeRun) && currentTask.assessmentCat) {
+        if (!Array.isArray(state.assessmentWeakSet)) state.assessmentWeakSet = [];
+        if (!state.assessmentWeakSet.includes(currentTask.assessmentCat)) {
+            state.assessmentWeakSet.push(currentTask.assessmentCat);
+        }
+    }
 
     // Hiệu ứng phản đòn tinh nghịch của Phù Thủy hoặc rung lắc của Vật Cản Đặc Biệt
     if (currentTask.encounterType === 'witch') {
@@ -3192,9 +3239,37 @@ function reachFairytaleCastle() {
                 stopCastleReunionLoops();
                 syncCharacterSelectionUI();
 
+                // Lưu tiến độ vào localStorage (MathKProgress) nếu đang chơi theo Lộ trình Math K
+                const sessionSummary = buildSessionAnalysisSummary();
+                const activeStageCfg = state.activeRoadmapStageId && typeof getRoadmapStageById === 'function'
+                    ? getRoadmapStageById(state.activeRoadmapStageId)
+                    : null;
+
+                if (typeof MathKProgress !== 'undefined' && activeStageCfg) {
+                    const starRating = sessionSummary.totalWrongTaps === 0 ? 3 : (sessionSummary.totalWrongTaps <= 2 ? 2 : 1);
+                    if (state.isAssessmentRun) {
+                        const weak = Array.isArray(state.assessmentWeakSet) ? [...new Set(state.assessmentWeakSet)] : [];
+                        MathKProgress.recordAssessmentResult(activeStageCfg.id, {
+                            passed: weak.length === 0,
+                            weakKeys: weak,
+                            additionalCleared: false
+                        });
+                    } else if (state.isAdditionalPracticeRun) {
+                        const remainWeak = Array.isArray(state.assessmentWeakSet) ? [...new Set(state.assessmentWeakSet)] : [];
+                        MathKProgress.recordAssessmentResult(state.assessmentStageId || activeStageCfg.id, {
+                            passed: remainWeak.length === 0,
+                            weakKeys: remainWeak,
+                            additionalCleared: remainWeak.length === 0
+                        });
+                    } else {
+                        MathKProgress.recordStageResult(activeStageCfg.id, { completed: true, starRating });
+                    }
+                }
+
                 const modeSummary = getSelectedModesSummary();
-                document.getElementById('victoryModeSummary').textContent =
-                    `${modeSummary.shortTag} • Cấp ${levelCfg.shortRange} (${state.totalGoals} câu) • ${diffCfg.summaryTag}`;
+                document.getElementById('victoryModeSummary').textContent = activeStageCfg
+                    ? `${modeSummary.shortTag} (${state.totalGoals} câu) • ${diffCfg.summaryTag}`
+                    : `${modeSummary.shortTag} • Cấp ${levelCfg.shortRange} (${state.totalGoals} câu) • ${diffCfg.summaryTag}`;
                 const advStatsEl = document.getElementById('victoryAdventureStats');
                 if (advStatsEl) {
                     const statParts = [];
@@ -3208,31 +3283,38 @@ function reachFairytaleCastle() {
                     }
                 }
                 document.getElementById('finalStarsText').textContent = `${state.stars} Sao Vàng`;
-                document.getElementById('victoryHonorText').textContent = levelCfg.honorTitle;
+                document.getElementById('victoryHonorText').textContent = activeStageCfg ? activeStageCfg.rewardBadge : levelCfg.honorTitle;
                 document.getElementById('victoryDescText').textContent = state.difficultyKey === 'perfect'
                     ? (state.perfectRoundAttempt > 1
-                        ? `${charCfg.victoryLead} Sau ${state.perfectRoundAttempt} vòng kiên trì ở chế độ "${modeSummary.title}", bé đã chinh phục HOÀN HẢO 100% cấp "${levelCfg.title}" (${state.totalGoals}/${state.totalGoals} chặng không sai câu nào)! 💎💖`
-                        : `${charCfg.victoryLead} Bé đã chinh phục HOÀN HẢO 100% chế độ "${modeSummary.title}" — cấp "${levelCfg.title}" ngay vòng đầu tiên (${state.totalGoals}/${state.totalGoals} chặng)! 💎💖`)
-                    : `${charCfg.victoryLead} Hoan hô bé đã vượt qua đủ ${state.totalGoals}/${state.totalGoals} chặng (${modeSummary.title} • ${levelCfg.title}) và viết chữ số thật đẹp để đưa ${charCfg.pairName} về Lâu Đài! 💖🎉`;
+                        ? `${charCfg.victoryLead} Sau ${state.perfectRoundAttempt} vòng kiên trì ở chế độ "${modeSummary.title}", bé đã chinh phục HOÀN HẢO 100% (${state.totalGoals}/${state.totalGoals} chặng không sai câu nào)! 💎💖`
+                        : `${charCfg.victoryLead} Bé đã chinh phục HOÀN HẢO 100% chế độ "${modeSummary.title}" ngay vòng đầu tiên (${state.totalGoals}/${state.totalGoals} chặng)! 💎💖`)
+                    : `${charCfg.victoryLead} Hoan hô bé đã vượt qua đủ ${state.totalGoals}/${state.totalGoals} chặng (${modeSummary.title}) để đưa ${charCfg.pairName} về Lâu Đài! 💖🎉`;
 
-                // Bảng phân tích nhanh kết quả bài vừa làm (câu sai & nút setup luyện các số sai)
+                // Bảng phân tích nhanh kết quả bài vừa làm (câu sai & Báo cáo Cổng Kiểm Tra Unit 1 / Ôn bổ sung)
                 renderVictoryAnalysisPanel();
 
                 // Nút chuyển lên Độ khó cao hơn (nếu đang ở Dễ hoặc Vừa)
                 const higherDiffBtn = document.getElementById('btnHigherDiffVictory');
-                if (diffCfg.nextDifficulty) {
+                if (diffCfg.nextDifficulty && !state.isAssessmentRun && !state.isAdditionalPracticeRun) {
                     higherDiffBtn.textContent = diffCfg.nextDiffBtnText;
                     higherDiffBtn.classList.remove('hidden');
                 } else {
                     higherDiffBtn.classList.add('hidden');
                 }
 
-                // Nút chuyển lên Cấp độ chữ số tiếp theo (nếu đang ở 1–5 hoặc 5–10)
+                // Nút chuyển sang Chặng tiếp theo trong Lộ trình HOẶC Cấp độ số tiếp theo
                 const nextLevelBtn = document.getElementById('btnNextLevelVictory');
-                if (levelCfg.nextLevel) {
+                const nextStageObj = getNextRoadmapStageAfter(state.activeRoadmapStageId);
+                if (activeStageCfg && nextStageObj) {
+                    nextLevelBtn.textContent = `${nextStageObj.icon} Sang ${nextStageObj.shortTitle}!`;
+                    nextLevelBtn.dataset.nextStageId = nextStageObj.id;
+                    nextLevelBtn.classList.remove('hidden');
+                } else if (!activeStageCfg && levelCfg.nextLevel) {
                     nextLevelBtn.textContent = levelCfg.nextBtnText;
+                    delete nextLevelBtn.dataset.nextStageId;
                     nextLevelBtn.classList.remove('hidden');
                 } else {
+                    delete nextLevelBtn.dataset.nextStageId;
                     nextLevelBtn.classList.add('hidden');
                 }
 
@@ -3254,9 +3336,128 @@ function escapeAnalysisHTML(str) {
         .replace(/"/g, '&quot;');
 }
 
+function getNextRoadmapStageAfter(stageId) {
+    if (!stageId || typeof ROADMAP_STAGES === 'undefined') return null;
+    const seq = [
+        'u1_s1', 'u1_s2', 'u1_s3', 'u1_s4', 'u1_s5', 'u1_assess',
+        'u2_s6', 'u2_s7', 'u2_s8', 'u2_s9', 'u2_assess',
+        'u3_s10', 'u3_s11', 'u3_s12', 'u3_s13', 'u3_assess'
+    ];
+    const idx = seq.indexOf(stageId);
+    if (idx < 0 || idx >= seq.length - 1) return null;
+    return getRoadmapStageById(seq[idx + 1]);
+}
+
+function startAdditionalPracticeFromVictory(assessId = 'u1_assess') {
+    const assessProg = typeof MathKProgress !== 'undefined' ? MathKProgress.getAssessmentResult(assessId) : { weakKeys: [] };
+    const weakKeys = (assessProg.weakKeys && assessProg.weakKeys.length)
+        ? assessProg.weakKeys
+        : (state.assessmentWeakSet || []);
+    if (!weakKeys.length) {
+        openStartModal(false, { returnToVictory: false });
+        return;
+    }
+    const practiceTasks = buildAdditionalPracticeTasks(assessId, weakKeys);
+    if (!practiceTasks.length) return;
+
+    state.activeRoadmapStageId = assessId;
+    state.isAssessmentRun = false;
+    state.isAdditionalPracticeRun = true;
+    state.assessmentStageId = assessId;
+    state.assessmentWeakSet = [];
+    state.levelKey = '0-20';
+    state.customQuestionCount = practiceTasks.length;
+    state.questionCountMode = 'custom';
+    startNewJourney({ customQueue: practiceTasks });
+}
+
 function renderVictoryAnalysisPanel() {
     const panel = document.getElementById('victoryAnalysisPanel');
     if (!panel) return;
+
+    // Báo cáo đặc biệt cho Cổng Kiểm Tra Unit 1 (Lessons 39–40) & Vòng Ôn Bổ Sung màu cam!
+    if ((state.isAssessmentRun || state.isAdditionalPracticeRun) && typeof getRoadmapStageById === 'function') {
+        const assessId = state.assessmentStageId || state.activeRoadmapStageId || 'u1_assess';
+        const assessCfg = getRoadmapStageById(assessId);
+        const savedAssess = typeof MathKProgress !== 'undefined' ? MathKProgress.getAssessmentResult(assessId) : { weakKeys: state.assessmentWeakSet || [] };
+        const weakKeys = savedAssess.weakKeys || [];
+        const cats = (assessCfg && assessCfg.assessmentCategories) || [];
+        const passedCount = cats.filter(c => !weakKeys.includes(c.key)).length;
+
+        panel.classList.remove('hidden');
+        const allPass = weakKeys.length === 0;
+        panel.className = allPass
+            ? 'victory-analysis-card victory-analysis-perfect my-2 text-left rounded-2xl border-2 border-[#4ADE80] bg-[#F0FDF4] p-2.5 shadow-sm'
+            : 'victory-analysis-card my-2 text-left rounded-2xl border-2 border-[#FB923C] bg-[#FFF7ED] p-2.5 shadow-sm';
+
+        const catRows = cats.map(c => {
+            const isWeak = weakKeys.includes(c.key);
+            return `
+                <div class="flex items-center justify-between gap-2 bg-white/95 border ${isWeak ? 'border-[#FDBA74]' : 'border-[#86EFAC]'} rounded-xl px-2 py-1 text-[11px] font-bold">
+                    <span class="text-[#334155]">${escapeAnalysisHTML(c.label)}</span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded-lg text-[10px] ${isWeak ? 'bg-[#FFEDD5] text-[#C2410C]' : 'bg-[#DCFCE7] text-[#15803D]'}">
+                        ${isWeak ? '🟠 Cần ôn' : '✅ Đạt'}
+                    </span>
+                </div>
+            `;
+        }).join('');
+
+        const practiceLabel = (assessCfg && assessCfg.practiceLessonLabel) || 'Lesson 40';
+        const assessTitle = (assessCfg && assessCfg.title) || 'Cổng Kiểm Tra Unit 1 (Lessons 39–40)';
+        const unitLabel = assessCfg && assessCfg.unit ? `Unit ${assessCfg.unit}` : 'Unit 1';
+        const isFinalGrad = Boolean(assessCfg && assessCfg.isFinalCourseAssessment);
+
+        // Báo cáo 4 Trụ cột Sẵn sàng lên Math 1 (Book p.248) riêng cho Cổng Tốt Nghiệp Unit 3!
+        let readinessHTML = '';
+        if (isFinalGrad && Array.isArray(assessCfg.readinessPillars)) {
+            const pillarRows = assessCfg.readinessPillars.map(pl => {
+                const ok = pl.catKeys.every(ck => !weakKeys.includes(ck));
+                return `
+                    <div class="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-lg ${ok ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FFEDD5] text-[#C2410C]'}">
+                        <span>${escapeAnalysisHTML(pl.label)}</span>
+                        <span>${ok ? '✅ Sẵn sàng' : '🟠 Nên ôn'}</span>
+                    </div>
+                `;
+            }).join('');
+            readinessHTML = `
+                <div class="mt-2 p-2 rounded-xl bg-[#FAF5FF] border-2 border-[#C084FC] flex flex-col gap-1">
+                    <div class="text-[11px] font-bold text-[#6B21A8]">🎓 4 Trụ cột Sẵn sàng lên Lớp 1 (Math 1 — Book p.248):</div>
+                    ${pillarRows}
+                </div>
+            `;
+        }
+
+        const orangePracticeBtn = !allPass ? `
+            <button type="button" onclick="startAdditionalPracticeFromVictory('${assessId}')"
+                class="mt-2 w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#F97316] to-[#EA580C] hover:brightness-105 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 transition active:scale-95">
+                <span>🟠</span>
+                <span>Làm vòng Ôn Bổ Sung (${practiceLabel} — chỉ ${weakKeys.length} phần vừa sai)</span>
+            </button>
+        ` : (isFinalGrad ? `
+            <div class="mt-2 text-center text-xs sm:text-sm font-bold text-[#713F12] bg-gradient-to-r from-[#FEF08A] via-[#FDE047] to-[#FEF08A] border-2 border-[#CA8A04] rounded-xl py-2 px-2.5 shadow-sm">
+                🎓👑 MỞ KHÓA VƯƠNG MIỆN TỐT NGHIỆP MATH K! Chúc mừng bé đạt trọn vẹn ${passedCount}/${cats.length} chuẩn — Sẵn sàng lên Lớp 1 (Math 1)!
+            </div>
+        ` : `
+            <div class="mt-2 text-center text-xs font-bold text-[#15803D] bg-[#DCFCE7] border border-[#4ADE80] rounded-xl py-1.5 px-2">
+                🏆 Chúc mừng bé đã đạt trọn vẹn ${passedCount}/${cats.length} chuẩn đầu ra ${unitLabel} Math K!
+            </div>
+        `);
+
+        panel.innerHTML = `
+            <div class="flex items-center justify-between gap-1.5 flex-wrap mb-1.5">
+                <span class="text-xs font-bold ${allPass ? 'text-[#166534]' : 'text-[#9A3412]'}">
+                    ${isFinalGrad ? '🎓' : '🏆'} Báo cáo ${escapeAnalysisHTML(assessTitle)}
+                </span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${allPass ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FFEDD5] text-[#C2410C]'}">
+                    Đạt ${passedCount}/${cats.length} chuẩn
+                </span>
+            </div>
+            <div class="flex flex-col gap-1 max-h-[155px] overflow-y-auto pr-0.5">${catRows}</div>
+            ${readinessHTML}
+            ${orangePracticeBtn}
+        `;
+        return;
+    }
 
     const summary = buildSessionAnalysisSummary();
     if (!summary.totalAttempts) {
@@ -3423,8 +3624,20 @@ function triggerHigherDifficultyFromVictory() {
 }
 
 function triggerNextLevelFromVictory() {
+    const nextLevelBtn = document.getElementById('btnNextLevelVictory');
+    const nextStageId = nextLevelBtn && nextLevelBtn.dataset ? nextLevelBtn.dataset.nextStageId : null;
+    if (nextStageId && typeof getRoadmapStageById === 'function') {
+        const st = getRoadmapStageById(nextStageId);
+        if (st) {
+            state.setupTab = 'roadmap';
+            selectRoadmapStage(st.id, { silent: true });
+            confirmAndStartJourney();
+            return;
+        }
+    }
     const levelCfg = getActiveLevelConfig();
     if (!levelCfg || !levelCfg.nextLevel) return;
+    state.activeRoadmapStageId = null;
     state.levelKey = levelCfg.nextLevel;
     state.pendingLevelKey = levelCfg.nextLevel;
     syncStartModalSelectionUI();
@@ -3545,12 +3758,317 @@ function startConfettiCelebration() {
 }
 
 /* =========================================================================
- * 10. CÀI ĐẶT DẠNG BÀI TẬP, CẤP ĐỘ, ĐỘ KHÓ, THỨ TỰ & KHỞI CHẠY HÀNH TRÌNH
+ * 10. CÀI ĐẶT 2 TAB (THEO LỘ TRÌNH MATH K / CHỌN TỰ DO), CẤP ĐỘ, ĐỘ KHÓ & KHỞI CHẠY
  * ========================================================================= */
 let pendingExerciseAllPreset = true;
 
+function switchSetupTab(tabName) {
+    state.setupTab = tabName === 'free' ? 'free' : 'roadmap';
+    if (typeof MathKProgress !== 'undefined') {
+        MathKProgress.setPref('lastTab', state.setupTab);
+    }
+    SoundFX.playCountChime(state.setupTab === 'roadmap' ? 6 : 4);
+    syncStartModalSelectionUI();
+}
+
+function selectRoadmapUnit(unitNum) {
+    const nextUnit = Number(unitNum) || 1;
+    state.activeRoadmapUnit = nextUnit;
+    if (typeof MathKProgress !== 'undefined') {
+        MathKProgress.setPref('lastSelectedUnit', state.activeRoadmapUnit);
+    }
+    if (typeof ROADMAP_UNITS !== 'undefined' && typeof getRoadmapStagesByUnit === 'function') {
+        const meta = ROADMAP_UNITS.find(u => u.unit === nextUnit);
+        if (meta && meta.available) {
+            const unitStages = getRoadmapStagesByUnit(nextUnit);
+            const curSel = getRoadmapStageById(state.pendingRoadmapStageId);
+            if (!curSel || curSel.unit !== nextUnit) {
+                const recId = typeof MathKProgress !== 'undefined'
+                    ? MathKProgress.getRecommendedStageId(unitStages.filter(s => !s.isBonusStage))
+                    : (unitStages[0] && unitStages[0].id);
+                if (recId) {
+                    selectRoadmapStage(recId, { silent: true });
+                }
+            }
+        }
+    }
+    SoundFX.playCountChime(4);
+    syncStartModalSelectionUI();
+}
+
+function selectRoadmapStage(stageId, options = {}) {
+    if (typeof getRoadmapStageById !== 'function') return;
+    const st = getRoadmapStageById(stageId);
+    if (!st) return;
+
+    state.pendingRoadmapStageId = st.id;
+    state.activeRoadmapUnit = st.unit || 1;
+    state.pendingSelectedExerciseModes = normalizeSelectedExerciseModes(st.modes);
+    pendingExerciseAllPreset = false;
+    state.pendingLevelKey = st.defaultLevelKey || 'custom';
+    state.pendingCustomNumbers = normalizeCustomNumbers(st.defaultNumbers);
+    state.pendingCustomRangeStart = state.pendingCustomNumbers[0];
+    state.pendingCustomRangeEnd = state.pendingCustomNumbers[state.pendingCustomNumbers.length - 1];
+    state.pendingQuestionCountMode = 'custom';
+    state.pendingCustomQuestionCount = st.defaultQuestionCount || 8;
+
+    if (typeof MathKProgress !== 'undefined') {
+        MathKProgress.setPref('lastSelectedStageId', st.id);
+    }
+    if (!options.silent) {
+        SoundFX.playCountChime(6);
+    }
+    syncStartModalSelectionUI();
+}
+
+function toggleAdventureTracingSetting() {
+    state.pendingAdventureTracingEnabled = !state.pendingAdventureTracingEnabled;
+    if (typeof MathKProgress !== 'undefined') {
+        MathKProgress.setPref('adventureTracingEnabled', state.pendingAdventureTracingEnabled);
+    }
+    SoundFX.playCountChime(state.pendingAdventureTracingEnabled ? 7 : 3);
+    syncStartModalSelectionUI();
+}
+
+function toggleCoinLocaleSetting() {
+    const cur = (typeof MathKProgress !== 'undefined') ? MathKProgress.getPref('coinLocale', 'vn_fantasy') : 'vn_fantasy';
+    const next = cur === 'us_original' ? 'vn_fantasy' : 'us_original';
+    if (typeof MathKProgress !== 'undefined') {
+        MathKProgress.setPref('coinLocale', next);
+    }
+    SoundFX.playCountChime(next === 'us_original' ? 8 : 5);
+    syncStartModalSelectionUI();
+}
+
+function selectFreeModeGroup(groupKey) {
+    if (groupKey === 'stage1') {
+        pendingExerciseAllPreset = false;
+        state.pendingSelectedExerciseModes = [...LEGACY_STAGE1_KEYS];
+    } else if (groupKey === 'unit1_new') {
+        pendingExerciseAllPreset = false;
+        state.pendingSelectedExerciseModes = CONCRETE_EXERCISE_KEYS.filter(k => !LEGACY_STAGE1_KEYS.includes(k) && (!EXERCISE_MODES[k] || (EXERCISE_MODES[k].unit !== 2 && EXERCISE_MODES[k].unit !== 3)));
+    } else if (groupKey === 'unit2_new') {
+        pendingExerciseAllPreset = false;
+        state.pendingSelectedExerciseModes = CONCRETE_EXERCISE_KEYS.filter(k => EXERCISE_MODES[k] && EXERCISE_MODES[k].unit === 2);
+    } else if (groupKey === 'unit3_new') {
+        pendingExerciseAllPreset = false;
+        state.pendingSelectedExerciseModes = CONCRETE_EXERCISE_KEYS.filter(k => EXERCISE_MODES[k] && EXERCISE_MODES[k].unit === 3);
+    } else {
+        pendingExerciseAllPreset = true;
+        state.pendingSelectedExerciseModes = [...CONCRETE_EXERCISE_KEYS];
+    }
+    SoundFX.playCountChime(6);
+    syncStartModalSelectionUI();
+}
+
+function renderRoadmapPanelUI() {
+    const unitBar = document.getElementById('roadmapUnitTabsBar');
+    const stageListEl = document.getElementById('roadmapStageCardsList');
+    const descEl = document.getElementById('roadmapSelectedDesc');
+    if (!unitBar || !stageListEl || typeof ROADMAP_UNITS === 'undefined') return;
+
+    const curUnit = state.activeRoadmapUnit || 1;
+    unitBar.innerHTML = ROADMAP_UNITS.map(u => {
+        const active = u.unit === curUnit;
+        return `
+            <button type="button" onclick="selectRoadmapUnit(${u.unit})"
+                class="flex-1 py-1.5 px-2 rounded-xl border-2 font-bold text-[11px] sm:text-xs transition flex items-center justify-center gap-1 ${
+                    active
+                        ? 'bg-[#fff0f5] border-[#ff3b6b] text-[#c9184a] shadow-sm'
+                        : 'bg-white border-[#ffc2d4] text-[#7A3E54] hover:border-[#ff85a8]'
+                }">
+                <span>${u.icon}</span>
+                <span>${u.shortLabel}${u.available ? '' : ' 🔜'}</span>
+            </button>
+        `;
+    }).join('');
+
+    const unitMeta = ROADMAP_UNITS.find(u => u.unit === curUnit) || ROADMAP_UNITS[0];
+    if (!unitMeta.available) {
+        stageListEl.innerHTML = `
+            <div class="bg-[#FFFBEB] border-2 border-dashed border-[#FBBF24] rounded-2xl p-3.5 text-center">
+                <div class="text-2xl mb-1">${unitMeta.icon}</div>
+                <div class="text-xs sm:text-sm font-bold text-[#92400E]">${unitMeta.title} — Sắp ra mắt!</div>
+                <p class="text-[11px] text-[#B45309] mt-1 leading-snug">${unitMeta.subtitle}</p>
+                <div class="mt-2 flex items-center justify-center gap-2 flex-wrap">
+                    <button type="button" onclick="selectRoadmapUnit(1)" class="px-3 py-1 rounded-xl bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] font-bold text-xs">
+                        🌱 Unit 1 (Chặng 1–5)
+                    </button>
+                    <button type="button" onclick="selectRoadmapUnit(2)" class="px-3 py-1 rounded-xl bg-[#E0F2FE] border border-[#38BDF8] text-[#0369A1] font-bold text-xs">
+                        🌈 Unit 2 (Chặng 6–9)
+                    </button>
+                </div>
+            </div>
+        `;
+        if (descEl) descEl.textContent = '🌈 Unit 1 (Chặng 1–5) & Unit 2 (Chặng 6–9) đã sẵn sàng trọn bộ kèm Cổng Kiểm Tra!';
+        return;
+    }
+
+    const stages = getRoadmapStagesByUnit(curUnit);
+    const recommendedId = typeof MathKProgress !== 'undefined'
+        ? MathKProgress.getRecommendedStageId(stages.filter(s => !s.isBonusStage))
+        : (stages[0] ? stages[0].id : 'u1_s1');
+
+    stageListEl.innerHTML = stages.map(st => {
+        const isSelected = state.pendingRoadmapStageId === st.id;
+        const prog = typeof MathKProgress !== 'undefined' ? MathKProgress.getStageProgress(st.id) : { completed: false, bestStars: 0 };
+        const assessProg = (st.isAssessment && typeof MathKProgress !== 'undefined')
+            ? MathKProgress.getAssessmentResult(st.id)
+            : null;
+        const isNextHint = st.id === recommendedId && !prog.completed;
+
+        let statusBadge = '';
+        if (st.isAssessment) {
+            const totalCats = (st.assessmentCategories && st.assessmentCategories.length) || 6;
+            if (assessProg && assessProg.passed) {
+                statusBadge = `<span class="shrink-0 bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">🏆 Đạt ${totalCats}/${totalCats}</span>`;
+            } else if (assessProg && assessProg.weakKeys && assessProg.weakKeys.length > 0) {
+                statusBadge = `<span class="shrink-0 bg-[#FFEDD5] border border-[#FB923C] text-[#C2410C] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">🟠 Ôn ${assessProg.weakKeys.length} mục</span>`;
+            } else {
+                statusBadge = `<span class="shrink-0 bg-[#FAF5FF] border border-[#C084FC] text-[#7E22CE] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">🏆 Kiểm tra</span>`;
+            }
+        } else if (prog.completed) {
+            const starsStr = '⭐'.repeat(Math.max(1, Math.min(3, prog.bestStars || 3)));
+            statusBadge = `<span class="shrink-0 bg-[#DCFCE7] border border-[#4ADE80] text-[#15803D] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">${starsStr}</span>`;
+        } else if (isNextHint) {
+            statusBadge = `<span class="shrink-0 bg-[#FEF3C7] border border-[#F59E0B] text-[#B45309] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">✨ Nên học tiếp</span>`;
+        } else if (st.isBonusStage) {
+            statusBadge = `<span class="shrink-0 bg-[#EFF6FF] border border-[#93C5FD] text-[#1D4ED8] text-[9px] font-bold px-1.5 py-0.5 rounded-lg">🎨 Thư giãn</span>`;
+        }
+
+        return `
+            <button type="button" id="roadmapCard_${st.id}" onclick="selectRoadmapStage('${st.id}')"
+                class="w-full p-2 rounded-2xl border-2 text-left transition flex items-start justify-between gap-2 ${
+                    isSelected
+                        ? 'mode-opt-active border-[#10B981] shadow-sm'
+                        : 'bg-white border-[#ffc2d4] hover:border-[#ff85a8]'
+                }">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-sm leading-none">${st.icon}</span>
+                        <span class="font-bold text-xs text-[#5A1830] leading-tight">${st.title}</span>
+                    </div>
+                    <div class="text-[10px] font-semibold text-[#8A5A70] mt-0.5 leading-tight">
+                        ${st.lessonsLabel} (${st.bookPages}) • ${st.skillTag}
+                    </div>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                    ${statusBadge}
+                    ${isSelected ? '<span class="w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold flex items-center justify-center">✓</span>' : ''}
+                </div>
+            </button>
+        `;
+    }).join('');
+
+    const selStage = getRoadmapStageById(state.pendingRoadmapStageId) || stages[0];
+    if (descEl && selStage) {
+        const assessProg = (selStage.isAssessment && typeof MathKProgress !== 'undefined')
+            ? MathKProgress.getAssessmentResult(selStage.id)
+            : null;
+        const practiceLbl = selStage.practiceLessonLabel || 'Lesson 40';
+        const extraOrangeBtn = (assessProg && assessProg.weakKeys && assessProg.weakKeys.length > 0)
+            ? `<div class="mt-1.5"><button type="button" onclick="startAdditionalPracticeFromVictory('${selStage.id}')" class="w-full py-1.5 px-2.5 rounded-xl bg-gradient-to-r from-[#F97316] to-[#EA580C] text-white font-bold text-[11px] shadow-sm">🟠 Bắt đầu ngay Vòng Ôn Bổ Sung (${practiceLbl} — ${assessProg.weakKeys.length} mục yếu)</button></div>`
+            : '';
+        descEl.innerHTML = `<div>${selStage.icon} <b>${selStage.shortTitle}:</b> ${selStage.description}</div>${extraOrangeBtn}`;
+    }
+}
+
+function renderFreeModeGridUI() {
+    const gridEl = document.getElementById('freeModeDynamicGrid');
+    if (!gridEl) return;
+    const pendingList = normalizeSelectedExerciseModes(state.pendingSelectedExerciseModes);
+
+    const makeCard = (mKey) => {
+        const m = EXERCISE_MODES[mKey];
+        if (!m) return '';
+        const isChecked = !pendingExerciseAllPreset && pendingList.includes(mKey);
+        return `
+            <button type="button" id="optExMode_${mKey}" onclick="toggleExerciseMode('${mKey}')"
+                class="relative ${isChecked ? 'mode-opt-active' : 'bg-white hover:border-[#ff85a8]'} py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition">
+                <span id="checkExMode_${mKey}" class="${isChecked ? 'flex shadow-sm' : 'hidden'} absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none">✓</span>
+                <span class="text-[11px] font-bold text-[#5A1830] leading-tight pr-3">${m.shortTag}</span>
+                <span class="text-[9px] text-[#8A5A70] leading-tight mt-0.5 line-clamp-1">${m.subtitle || ''}</span>
+            </button>
+        `;
+    };
+
+    const s1Keys = CONCRETE_EXERCISE_KEYS.filter(k => LEGACY_STAGE1_KEYS.includes(k));
+    const u1NewKeys = CONCRETE_EXERCISE_KEYS.filter(k => !LEGACY_STAGE1_KEYS.includes(k) && (!EXERCISE_MODES[k] || (EXERCISE_MODES[k].unit !== 2 && EXERCISE_MODES[k].unit !== 3)));
+    const u2NewKeys = CONCRETE_EXERCISE_KEYS.filter(k => EXERCISE_MODES[k] && EXERCISE_MODES[k].unit === 2);
+    const u3NewKeys = CONCRETE_EXERCISE_KEYS.filter(k => EXERCISE_MODES[k] && EXERCISE_MODES[k].unit === 3);
+
+    gridEl.innerHTML = `
+        <div class="max-h-[260px] overflow-y-auto pr-0.5 flex flex-col gap-2">
+            <div>
+                <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="text-[10px] font-bold text-[#15803D]">🌱 Chặng 1 • Nền tảng (${s1Keys.length} dạng)</span>
+                    <button type="button" onclick="selectFreeModeGroup('stage1')" class="text-[9px] font-bold px-1.5 py-0.5 rounded-lg bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]">Chọn nhóm</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    ${s1Keys.map(makeCard).join('')}
+                </div>
+            </div>
+            <div>
+                <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="text-[10px] font-bold text-[#9A3412]">🌿 Unit 1 • Chặng 2–5 &amp; Góc Thưởng (${u1NewKeys.length} dạng)</span>
+                    <button type="button" onclick="selectFreeModeGroup('unit1_new')" class="text-[9px] font-bold px-1.5 py-0.5 rounded-lg bg-[#FFEDD5] text-[#C2410C] border border-[#FDBA74]">Chọn nhóm</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    ${u1NewKeys.map(makeCard).join('')}
+                </div>
+            </div>
+            ${u2NewKeys.length ? `
+                <div>
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                        <span class="text-[10px] font-bold text-[#0369A1]">🌈 Unit 2 • Chặng 6–9 (${u2NewKeys.length} dạng mới)</span>
+                        <button type="button" onclick="selectFreeModeGroup('unit2_new')" class="text-[9px] font-bold px-1.5 py-0.5 rounded-lg bg-[#E0F2FE] text-[#0369A1] border border-[#7DD3FC]">Chọn nhóm</button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                        ${u2NewKeys.map(makeCard).join('')}
+                    </div>
+                </div>
+            ` : ''}
+            ${u3NewKeys.length ? `
+                <div>
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                        <span class="text-[10px] font-bold text-[#6B21A8]">👑 Unit 3 • Chặng 10–13 (${u3NewKeys.length} dạng mới)</span>
+                        <button type="button" onclick="selectFreeModeGroup('unit3_new')" class="text-[9px] font-bold px-1.5 py-0.5 rounded-lg bg-[#F3E8FF] text-[#6B21A8] border border-[#D8B4FE]">Chọn nhóm</button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                        ${u3NewKeys.map(makeCard).join('')}
+                    </div>
+                </div>
+            ` : ''}
+        </div>
+    `;
+}
+
 function syncStartModalSelectionUI(customExDescMsg = null, customNumWarnMsg = null) {
-    // 1. Dạng bài tập (Chọn 1, chọn nhiều dạng tùy thích, hoặc Trộn tất cả + Công tắc 1 đáp án)
+    // 0. Chuyển Tab 1 (Theo Lộ Trình) <-> Tab 2 (Chọn Tự Do)
+    const isRoadmapTab = state.setupTab !== 'free';
+    const tabBtnRoadmap = document.getElementById('setupTabBtn_roadmap');
+    const tabBtnFree = document.getElementById('setupTabBtn_free');
+    const panelRoadmap = document.getElementById('setupPanelRoadmap');
+    const panelFree = document.getElementById('setupPanelFree');
+    const levelSectionWrap = document.getElementById('freeLevelSectionWrap');
+
+    if (tabBtnRoadmap && tabBtnFree) {
+        tabBtnRoadmap.className = isRoadmapTab
+            ? 'flex-1 py-2 px-2 rounded-xl border-2 border-[#10B981] bg-[#ECFDF5] text-[#047857] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm transition'
+            : 'flex-1 py-2 px-2 rounded-xl border-2 border-[#ffc2d4] bg-white text-[#7A3E54] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition';
+        tabBtnFree.className = !isRoadmapTab
+            ? 'flex-1 py-2 px-2 rounded-xl border-2 border-[#ff3b6b] bg-[#fff0f5] text-[#c9184a] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm transition'
+            : 'flex-1 py-2 px-2 rounded-xl border-2 border-[#ffc2d4] bg-white text-[#7A3E54] font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition';
+    }
+    if (panelRoadmap) panelRoadmap.classList.toggle('hidden', !isRoadmapTab);
+    if (panelFree) panelFree.classList.toggle('hidden', isRoadmapTab);
+    if (levelSectionWrap) levelSectionWrap.classList.toggle('hidden', isRoadmapTab);
+
+    if (isRoadmapTab) {
+        renderRoadmapPanelUI();
+    }
+
+    // 1. Dạng bài tập Tự do (Chọn 1, chọn nhiều dạng tùy thích, hoặc Trộn tất cả + Công tắc 1 đáp án)
     const pendingList = normalizeSelectedExerciseModes(state.pendingSelectedExerciseModes);
     state.pendingSelectedExerciseModes = pendingList;
     const isAllSelected = pendingList.length === CONCRETE_EXERCISE_KEYS.length;
@@ -3571,7 +4089,7 @@ function syncStartModalSelectionUI(customExDescMsg = null, customNumWarnMsg = nu
             : 'bg-white hover:border-[#34D399] w-full px-2.5 py-1.5 rounded-xl border-2 border-[#ffc2d4] flex items-center justify-between gap-1.5 text-left transition';
     }
     if (mixedPill) {
-        mixedPill.textContent = isAllSelected ? '✓ Đủ 8' : 'Chọn hết';
+        mixedPill.textContent = isAllSelected ? `✓ Đủ ${CONCRETE_EXERCISE_KEYS.length}` : 'Chọn hết';
         mixedPill.className = isAllSelected
             ? 'shrink-0 bg-[#10B981] border border-[#059669] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-lg'
             : 'shrink-0 bg-[#F0FDF4] border border-[#86EFAC] text-[#15803D] text-[9px] font-bold px-1.5 py-0.5 rounded-lg';
@@ -3592,20 +4110,35 @@ function syncStartModalSelectionUI(customExDescMsg = null, customNumWarnMsg = nu
             : 'shrink-0 bg-[#F1F5F9] border border-[#CBD5E1] text-[#64748B] text-[9px] font-bold px-1.5 py-0.5 rounded-lg';
     }
 
-    CONCRETE_EXERCISE_KEYS.forEach(mKey => {
-        const btn = document.getElementById(`optExMode_${mKey}`);
-        const checkEl = document.getElementById(`checkExMode_${mKey}`);
-        if (!btn) return;
-        const isCheckedCard = !pendingExerciseAllPreset && pendingList.includes(mKey);
-        btn.className = isCheckedCard
-            ? 'relative mode-opt-active py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition'
-            : 'relative bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-start text-left transition';
-        if (checkEl) {
-            checkEl.className = isCheckedCard
-                ? 'flex absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none shadow-sm'
-                : 'hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-[#10B981] text-white text-[10px] font-bold items-center justify-center leading-none';
+    // Công tắc ✍️ Tập viết chữ số sau mỗi câu (cho cả Roadmap & Free)
+    const advTraceBtn = document.getElementById('optAdvTracingToggle');
+    const advTracePill = document.getElementById('advTracingTogglePill');
+    if (advTraceBtn) {
+        const tOn = Boolean(state.pendingAdventureTracingEnabled);
+        advTraceBtn.setAttribute('aria-pressed', tOn ? 'true' : 'false');
+        advTraceBtn.className = tOn
+            ? 'mode-opt-active w-full px-2.5 py-1.5 rounded-xl border-2 border-[#4ADE80] flex items-center justify-between gap-1.5 text-left transition'
+            : 'bg-white hover:border-[#34D399] w-full px-2.5 py-1.5 rounded-xl border-2 border-[#ffc2d4] flex items-center justify-between gap-1.5 text-left transition';
+        if (advTracePill) {
+            advTracePill.textContent = tOn ? '✓ Đang bật' : 'Tắt';
+            advTracePill.className = tOn
+                ? 'shrink-0 bg-[#10B981] border border-[#059669] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-lg'
+                : 'shrink-0 bg-[#F1F5F9] border border-[#CBD5E1] text-[#64748B] text-[9px] font-bold px-1.5 py-0.5 rounded-lg';
         }
-    });
+    }
+
+    // Công tắc 🪙 Chế độ Tiền xu Unit 3 (Xu Vương Quốc VN <-> Chuẩn Mỹ 1¢/5¢/10¢)
+    const coinBtn = document.getElementById('optCoinLocaleToggle');
+    const coinPill = document.getElementById('coinLocaleTogglePill');
+    if (coinBtn && coinPill) {
+        const isUS = (typeof MathKProgress !== 'undefined') && MathKProgress.getPref('coinLocale', 'vn_fantasy') === 'us_original';
+        coinPill.textContent = isUS ? '🇺🇸 Penny / Nickel / Dime' : '🇻🇳 Xu Vương Quốc (1/5/10)';
+        coinPill.className = isUS
+            ? 'shrink-0 bg-[#DBEAFE] border border-[#60A5FA] text-[#1D4ED8] text-[9px] font-bold px-1.5 py-0.5 rounded-lg'
+            : 'shrink-0 bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] text-[9px] font-bold px-1.5 py-0.5 rounded-lg';
+    }
+
+    renderFreeModeGridUI();
 
     const exDescEl = document.getElementById('exerciseModeDesc');
     const pendingSummary = getSelectedModesSummary(pendingList, state.pendingSingleAnswerMode);
@@ -3620,7 +4153,7 @@ function syncStartModalSelectionUI(customExDescMsg = null, customNumWarnMsg = nu
         }
     }
 
-    // 2. Phạm vi chữ số (1–5, 5–10, 1–10 & Tùy chọn khoảng liên tiếp hoặc số rời rạc)
+    // 2. Phạm vi chữ số (1–5, 5–10, 1–10, 0–12, 10–20, 0–20 & Tùy chọn 0–20)
     const pendingCustomNums = normalizeCustomNumbers(
         state.pendingCustomNumbers,
         state.pendingCustomRangeStart,
@@ -3649,13 +4182,13 @@ function syncStartModalSelectionUI(customExDescMsg = null, customNumWarnMsg = nu
             : `${customShortLabel} (${customCount} số)`;
     }
 
-    ['1-5', '5-10', '1-10', 'custom'].forEach(key => {
+    ['1-5', '5-10', '1-10', '0-12', '10-20', '0-20', 'custom'].forEach(key => {
         const btn = document.getElementById(`optLevel_${key}`);
         if (!btn) return;
         if (key === state.pendingLevelKey) {
-            btn.className = 'level-opt-active py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition';
+            btn.className = 'level-opt-active py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition';
         } else {
-            btn.className = 'bg-white hover:border-[#ff85a8] py-1.5 px-2 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition';
+            btn.className = 'bg-white hover:border-[#ff85a8] py-1.5 px-1.5 rounded-xl border-2 border-[#ffc2d4] flex flex-col items-center justify-center text-center transition';
         }
     });
 
@@ -3684,13 +4217,13 @@ function syncStartModalSelectionUI(customExDescMsg = null, customNumWarnMsg = nu
     const isPrinceTheme = state.characterKey === 'prince_dog';
     if (previewStrip) {
         let pillsHTML = '';
-        for (let n = 1; n <= 10; n++) {
+        for (let n = 0; n <= 20; n++) {
             const isSelected = pendingCustomNums.includes(n);
             pillsHTML += `
                 <button type="button" onclick="togglePendingCustomNumber(${n})"
                     aria-pressed="${isSelected ? 'true' : 'false'}"
                     title="${isSelected ? `Bỏ chọn số ${n}` : `Chọn thêm số ${n}`}"
-                    class="custom-num-pill font-num h-7 sm:h-8 rounded-lg border-2 text-xs sm:text-sm flex items-center justify-center transition active:scale-95 ${
+                    class="custom-num-pill font-num h-7 rounded-lg border-2 text-xs flex items-center justify-center transition active:scale-95 ${
                         isSelected
                             ? (isPrinceTheme
                                 ? 'bg-[#2563EB] border-[#1D4ED8] text-white shadow-sm'
@@ -3711,7 +4244,7 @@ function syncStartModalSelectionUI(customExDescMsg = null, customNumWarnMsg = nu
         } else if (customCount === 1) {
             summaryEl.textContent = `🎯 Luyện riêng số ${pendingCustomNums[0]} • Bàn phím chỉ hiện đúng số ${pendingCustomNums[0]}`;
         } else if (isContigCustom) {
-            summaryEl.textContent = `🎯 Luyện ${customCount} số liên tiếp: ${pendingCustomNums.join(', ')}`;
+            summaryEl.textContent = `🎯 Luyện ${customCount} số liên tiếp: ${pendingCustomNums[0]}–${pendingCustomNums[pendingCustomNums.length - 1]}`;
         } else {
             summaryEl.textContent = `🎯 Luyện tập trung ${customCount} số chọn riêng: ${pendingCustomNums.join(', ')}`;
         }
@@ -3963,7 +4496,8 @@ function selectLevelMode(levelKey) {
 }
 
 function updateCustomRangeStart(val) {
-    const s = Math.max(1, Math.min(10, parseInt(val, 10) || 1));
+    const parsed = parseInt(val, 10);
+    const s = Math.max(0, Math.min(20, Number.isFinite(parsed) ? parsed : 0));
     state.pendingLevelKey = 'custom';
     state.pendingCustomRangeStart = s;
     if (s > state.pendingCustomRangeEnd) {
@@ -3972,11 +4506,12 @@ function updateCustomRangeStart(val) {
     state.pendingCustomNumbers = buildRangeNumbers(state.pendingCustomRangeStart, state.pendingCustomRangeEnd);
     state.setupFocusBannerMsg = '';
     syncStartModalSelectionUI();
-    SoundFX.playCountChime(s);
+    SoundFX.playCountChime(Math.max(1, (s % 10) + 1));
 }
 
 function updateCustomRangeEnd(val) {
-    const e = Math.max(1, Math.min(10, parseInt(val, 10) || 1));
+    const parsed = parseInt(val, 10);
+    const e = Math.max(0, Math.min(20, Number.isFinite(parsed) ? parsed : 5));
     state.pendingLevelKey = 'custom';
     state.pendingCustomRangeEnd = e;
     if (e < state.pendingCustomRangeStart) {
@@ -3985,11 +4520,12 @@ function updateCustomRangeEnd(val) {
     state.pendingCustomNumbers = buildRangeNumbers(state.pendingCustomRangeStart, state.pendingCustomRangeEnd);
     state.setupFocusBannerMsg = '';
     syncStartModalSelectionUI();
-    SoundFX.playCountChime(e);
+    SoundFX.playCountChime(Math.max(1, (e % 10) + 1));
 }
 
 function togglePendingCustomNumber(numVal) {
-    const n = Math.max(1, Math.min(10, parseInt(numVal, 10) || 1));
+    const parsed = parseInt(numVal, 10);
+    const n = Math.max(0, Math.min(20, Number.isFinite(parsed) ? parsed : 0));
     state.pendingLevelKey = 'custom';
     const current = normalizeCustomNumbers(
         state.pendingCustomNumbers,
@@ -4010,7 +4546,7 @@ function togglePendingCustomNumber(numVal) {
     state.pendingCustomRangeStart = state.pendingCustomNumbers[0];
     state.pendingCustomRangeEnd = state.pendingCustomNumbers[state.pendingCustomNumbers.length - 1];
     syncStartModalSelectionUI();
-    SoundFX.playCountChime(n);
+    SoundFX.playCountChime(Math.max(1, (n % 10) + 1));
 }
 
 function selectQuestionCountPreset(presetVal) {
@@ -4107,6 +4643,7 @@ function openStartModal(allowClose, options = {}) {
 
     if (Array.isArray(opts.presetCustomNumbers) && opts.presetCustomNumbers.length) {
         const presetNums = normalizeCustomNumbers(opts.presetCustomNumbers);
+        state.setupTab = 'free';
         state.pendingLevelKey = 'custom';
         state.pendingCustomNumbers = presetNums;
         state.pendingCustomRangeStart = presetNums[0];
@@ -4127,6 +4664,10 @@ function openStartModal(allowClose, options = {}) {
     state.pendingDifficultyKey = state.difficultyKey;
     state.pendingOrderMode = state.orderMode;
     state.pendingAdventureEncountersEnabled = Boolean(state.adventureEncountersEnabled);
+    state.pendingAdventureTracingEnabled = Boolean(state.adventureTracingEnabled);
+    if (state.activeRoadmapStageId) {
+        state.pendingRoadmapStageId = state.activeRoadmapStageId;
+    }
     syncCharacterSelectionUI();
     syncStartModalSelectionUI();
 
@@ -4333,6 +4874,14 @@ function assignJourneyEncounters(tasks, baseNumbers, selectedModes) {
 }
 
 function buildInitialQueue(levelKey, orderMode, selectedModes = state.selectedExerciseModes, questionCount = null) {
+    // Nếu đang chơi theo Lộ trình Math K -> dựng bộ câu hỏi chuẩn Chặng (kèm ~20% ôn xoắn ốc hoặc 6 chuẩn Kiểm tra Unit 1)
+    if (state.activeRoadmapStageId && typeof getRoadmapStageById === 'function' && typeof buildRoadmapStageTasks === 'function') {
+        const stageCfg = getRoadmapStageById(state.activeRoadmapStageId);
+        if (stageCfg) {
+            return buildRoadmapStageTasks(stageCfg, questionCount || stageCfg.defaultQuestionCount, orderMode);
+        }
+    }
+
     const cfg = getActiveLevelConfig(levelKey, state.customRangeStart, state.customRangeEnd, state.customNumbers);
     const targetCount = questionCount != null
         ? clampQuestionCount(questionCount)
@@ -4351,7 +4900,7 @@ function buildInitialQueue(levelKey, orderMode, selectedModes = state.selectedEx
     const rawTasks = nums.map((num, idx) => ({
         num,
         isRetry: false,
-        obsIdx: (num - 1 + idx) % OBSTACLE_DESIGNS.length,
+        obsIdx: (((num - 1) + idx) % OBSTACLE_DESIGNS.length + OBSTACLE_DESIGNS.length) % OBSTACLE_DESIGNS.length,
         themeIdx: pickRandomFreshThemeIdx(),
         modeKey: modeBag[idx],
         variantSeed: baseSeed + idx
@@ -4361,29 +4910,60 @@ function buildInitialQueue(levelKey, orderMode, selectedModes = state.selectedEx
 }
 
 function confirmAndStartJourney() {
-    state.selectedExerciseModes = normalizeSelectedExerciseModes(state.pendingSelectedExerciseModes);
+    state.adventureTracingEnabled = Boolean(state.pendingAdventureTracingEnabled);
+    if (typeof MathKProgress !== 'undefined') {
+        MathKProgress.setPref('adventureTracingEnabled', state.adventureTracingEnabled);
+    }
+
+    if (state.setupTab !== 'free' && typeof getRoadmapStageById === 'function') {
+        const stageCfg = getRoadmapStageById(state.pendingRoadmapStageId) || getRoadmapStageById('u1_s1');
+        state.activeRoadmapStageId = stageCfg ? stageCfg.id : null;
+        state.isAssessmentRun = Boolean(stageCfg && stageCfg.isAssessment);
+        state.assessmentStageId = state.isAssessmentRun ? stageCfg.id : null;
+        state.isAdditionalPracticeRun = false;
+        state.assessmentWeakSet = [];
+        if (stageCfg) {
+            state.selectedExerciseModes = normalizeSelectedExerciseModes(stageCfg.modes);
+            state.levelKey = stageCfg.defaultLevelKey || 'custom';
+            state.customNumbers = normalizeCustomNumbers(stageCfg.defaultNumbers);
+            state.customRangeStart = state.customNumbers[0];
+            state.customRangeEnd = state.customNumbers[state.customNumbers.length - 1];
+            state.questionCountMode = 'custom';
+            state.customQuestionCount = stageCfg.isAssessment
+                ? (stageCfg.defaultQuestionCount || 11)
+                : clampQuestionCount(state.pendingCustomQuestionCount || stageCfg.defaultQuestionCount);
+        }
+    } else {
+        state.activeRoadmapStageId = null;
+        state.isAssessmentRun = false;
+        state.assessmentStageId = null;
+        state.isAdditionalPracticeRun = false;
+        state.assessmentWeakSet = [];
+        state.selectedExerciseModes = normalizeSelectedExerciseModes(state.pendingSelectedExerciseModes);
+        state.levelKey = state.pendingLevelKey;
+        const normalizedNums = normalizeCustomNumbers(
+            state.pendingCustomNumbers,
+            state.pendingCustomRangeStart,
+            state.pendingCustomRangeEnd
+        );
+        state.customNumbers = normalizedNums;
+        state.pendingCustomNumbers = [...normalizedNums];
+        state.customRangeStart = normalizedNums[0];
+        state.customRangeEnd = normalizedNums[normalizedNums.length - 1];
+        state.questionCountMode = state.pendingQuestionCountMode;
+        state.customQuestionCount = clampQuestionCount(state.pendingCustomQuestionCount);
+    }
+
     state.singleAnswerMode = Boolean(state.pendingSingleAnswerMode);
-    state.levelKey = state.pendingLevelKey;
-    const normalizedNums = normalizeCustomNumbers(
-        state.pendingCustomNumbers,
-        state.pendingCustomRangeStart,
-        state.pendingCustomRangeEnd
-    );
-    state.customNumbers = normalizedNums;
-    state.pendingCustomNumbers = [...normalizedNums];
-    state.customRangeStart = normalizedNums[0];
-    state.customRangeEnd = normalizedNums[normalizedNums.length - 1];
     state.setupFocusBannerMsg = '';
     state.returnToVictoryOnClose = false;
-    state.questionCountMode = state.pendingQuestionCountMode;
-    state.customQuestionCount = clampQuestionCount(state.pendingCustomQuestionCount);
     state.difficultyKey = state.pendingDifficultyKey;
     state.orderMode = state.pendingOrderMode;
     state.adventureEncountersEnabled = Boolean(state.pendingAdventureEncountersEnabled);
     startNewJourney();
 }
 
-function startNewJourney() {
+function startNewJourney(options = {}) {
     clearAllGameTimers();
     if (confettiAnimId) {
         cancelAnimationFrame(confettiAnimId);
@@ -4395,13 +4975,20 @@ function startNewJourney() {
     SoundFX.playPetSound(0.05, 1.08);
 
     const charCfg = getActiveCharacterConfig();
-    const targetGoals = getEffectiveQuestionCount();
     state.hasStartedOnce = true;
     state.returnToVictoryOnClose = false;
     state.setupFocusBannerMsg = '';
     resetSessionAttempts();
-    state.totalGoals = targetGoals;
-    state.queue = buildInitialQueue(state.levelKey, state.orderMode, state.selectedExerciseModes, targetGoals);
+    if (!options || !options.customQueue) {
+        state.assessmentWeakSet = [];
+    }
+
+    const customQueue = (options && Array.isArray(options.customQueue) && options.customQueue.length)
+        ? options.customQueue
+        : null;
+    const builtQueue = customQueue || buildInitialQueue(state.levelKey, state.orderMode, state.selectedExerciseModes, getEffectiveQuestionCount());
+    state.queue = builtQueue;
+    state.totalGoals = builtQueue.length;
     state.validCompleted = 0;
     state.wrongCount = 0;
     state.stageHasMistake = false;
@@ -4468,26 +5055,45 @@ window.addEventListener('orientationchange', () => {
 
 function initGameApp() {
     state.characterKey = 'princess_cat';
-    state.selectedExerciseModes = [...CONCRETE_EXERCISE_KEYS];
-    state.pendingSelectedExerciseModes = [...CONCRETE_EXERCISE_KEYS];
+    const savedTab = typeof MathKProgress !== 'undefined' ? MathKProgress.getPref('lastTab', 'roadmap') : 'roadmap';
+    const savedTracing = typeof MathKProgress !== 'undefined' ? MathKProgress.getPref('adventureTracingEnabled', true) : true;
+    const savedStageId = typeof MathKProgress !== 'undefined' ? MathKProgress.getPref('lastSelectedStageId', 'u1_s1') : 'u1_s1';
+    const initialStage = (typeof getRoadmapStageById === 'function' && getRoadmapStageById(savedStageId))
+        ? getRoadmapStageById(savedStageId)
+        : (typeof getRoadmapStageById === 'function' ? getRoadmapStageById('u1_s1') : null);
+
+    state.setupTab = savedTab === 'free' ? 'free' : 'roadmap';
+    state.activeRoadmapUnit = 1;
+    state.pendingRoadmapStageId = initialStage ? initialStage.id : 'u1_s1';
+    state.activeRoadmapStageId = state.setupTab === 'roadmap' && initialStage ? initialStage.id : null;
+    state.adventureTracingEnabled = Boolean(savedTracing);
+    state.pendingAdventureTracingEnabled = Boolean(savedTracing);
+    state.isAssessmentRun = false;
+    state.assessmentStageId = null;
+    state.isAdditionalPracticeRun = false;
+    state.assessmentWeakSet = [];
+
+    state.selectedExerciseModes = initialStage ? normalizeSelectedExerciseModes(initialStage.modes) : [...LEGACY_STAGE1_KEYS];
+    state.pendingSelectedExerciseModes = [...state.selectedExerciseModes];
     state.singleAnswerMode = false;
     state.pendingSingleAnswerMode = false;
-    pendingExerciseAllPreset = true;
-    state.levelKey = '1-5';
-    state.pendingLevelKey = '1-5';
-    state.customRangeStart = 1;
-    state.customRangeEnd = 3;
-    state.pendingCustomRangeStart = 1;
-    state.pendingCustomRangeEnd = 3;
-    state.customNumbers = [1, 2, 3];
-    state.pendingCustomNumbers = [1, 2, 3];
+    pendingExerciseAllPreset = false;
+    state.levelKey = initialStage ? (initialStage.defaultLevelKey || '1-5') : '1-5';
+    state.pendingLevelKey = state.levelKey;
+    const initNums = initialStage ? normalizeCustomNumbers(initialStage.defaultNumbers) : [1, 2, 3, 4, 5];
+    state.customNumbers = [...initNums];
+    state.pendingCustomNumbers = [...initNums];
+    state.customRangeStart = initNums[0];
+    state.customRangeEnd = initNums[initNums.length - 1];
+    state.pendingCustomRangeStart = initNums[0];
+    state.pendingCustomRangeEnd = initNums[initNums.length - 1];
     state.setupFocusBannerMsg = '';
     state.returnToVictoryOnClose = false;
     resetSessionAttempts();
-    state.questionCountMode = 'auto';
-    state.pendingQuestionCountMode = 'auto';
-    state.customQuestionCount = 5;
-    state.pendingCustomQuestionCount = 5;
+    state.questionCountMode = initialStage ? 'custom' : 'auto';
+    state.pendingQuestionCountMode = state.questionCountMode;
+    state.customQuestionCount = initialStage ? (initialStage.defaultQuestionCount || 6) : 5;
+    state.pendingCustomQuestionCount = state.customQuestionCount;
     state.difficultyKey = 'easy';
     state.pendingDifficultyKey = 'easy';
     state.orderMode = 'random';
@@ -4500,7 +5106,6 @@ function initGameApp() {
     state.witchesDefeated = 0;
     state.currentEncounterMood = '';
     state.activeKeypadOrder = null;
-    state.totalGoals = getEffectiveQuestionCount();
     state.wrongCount = 0;
     state.stageHasMistake = false;
     state.isInvalidated = false;
@@ -4514,7 +5119,8 @@ function initGameApp() {
     state.isHeroDrinking = false;
     state.lastDrinkKey = null;
     state.pendingPostDrinkAction = null;
-    state.queue = buildInitialQueue('1-5', 'random', state.selectedExerciseModes, state.totalGoals);
+    state.queue = buildInitialQueue(state.levelKey, state.orderMode, state.selectedExerciseModes, getEffectiveQuestionCount());
+    state.totalGoals = state.queue.length;
 
     initScenerySVG();
     renderCharacterModalPreviews();

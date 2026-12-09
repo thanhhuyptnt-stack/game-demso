@@ -96,27 +96,39 @@ const EXERCISE_MODES = {
         icon: '🎲',
         shortTag: '🎲 Trộn đều',
         title: 'Trộn xen kẽ tất cả',
-        subtitle: 'Đủ 8 dạng đếm, tư duy & không gian',
-        desc: '🎲 Trộn xen kẽ: Đổi mới liên tục qua đủ 8 dạng bài (Khung 10 ô, Thêm cho đủ, Tô màu, Tìm trong tranh, So sánh, Thứ tự & Vị trí) trên đường tới Lâu Đài!'
+        subtitle: 'Trộn đều các dạng bài đang chọn',
+        desc: '🎲 Trộn xen kẽ: Đổi mới liên tục qua các dạng bài trên đường tới Lâu Đài!'
     },
     'classic': {
         key: 'classic',
+        unit: 1,
+        stages: [1, 2, 3],
+        tracePolicy: 'auto',
+        duelReady: true,
         icon: '🍎',
         shortTag: '🍎 Đếm cơ bản',
         title: 'Đếm hình cơ bản',
-        subtitle: 'Đếm nhóm hình & chọn thẻ số',
-        desc: '🍎 Đếm hình cơ bản: Chạm đếm các hình cổ tích sau dấu "?" rồi chọn thẻ chữ số tương ứng.'
+        subtitle: 'Đếm nhóm hình 0–20 & chọn số',
+        desc: '🍎 Đếm hình cơ bản: Chạm đếm các hình cổ tích sau dấu "?" (hỗ trợ cả số 0 và 11–20) rồi chọn thẻ chữ số tương ứng.'
     },
     'ten_frame_count': {
         key: 'ten_frame_count',
+        unit: 1,
+        stages: [1, 2, 3],
+        tracePolicy: 'auto',
+        duelReady: true,
         icon: '🟩',
         shortTag: '🟩 Khung 10 ô',
         title: 'Đếm Khung 10 ô',
         subtitle: 'Nhận biết lượng trên lưới 2×5',
-        desc: '🟩 Khung 10 ô (Ten Frame): Quan sát và đếm đồ vật đặt trong khung 10 ô tiêu chuẩn rồi chọn chữ số đúng.'
+        desc: '🟩 Khung 10 ô (Ten Frame): Quan sát và đếm đồ vật đặt trong khung 10 ô tiêu chuẩn (kèm mẹo hàng trên = 5) rồi chọn chữ số đúng.'
     },
     'ten_frame_make': {
         key: 'ten_frame_make',
+        unit: 1,
+        stages: [1],
+        tracePolicy: 'auto',
+        duelReady: true,
         icon: '🥕',
         shortTag: '🥕 Thêm cho đủ',
         title: 'Thêm đủ Khung 10 ô',
@@ -125,6 +137,10 @@ const EXERCISE_MODES = {
     },
     'make_quantity': {
         key: 'make_quantity',
+        unit: 1,
+        stages: [1],
+        tracePolicy: 'auto',
+        duelReady: true,
         icon: '🎨',
         shortTag: '🎨 Tạo & Tô số',
         title: 'Tạo & Tô đủ số lượng',
@@ -133,14 +149,22 @@ const EXERCISE_MODES = {
     },
     'scene_count': {
         key: 'scene_count',
+        unit: 1,
+        stages: [1, 2, 3, 5],
+        tracePolicy: 'auto',
+        duelReady: true,
         icon: '🏡',
         shortTag: '🏡 Đếm tranh',
         title: 'Tìm đếm trong tranh',
-        subtitle: 'Đếm chi tiết trên đồi, nhà, cá...',
-        desc: '🏡 Tìm đếm trong tranh: Quan sát bức tranh tổng hợp (ngôi nhà cổ tích, ngọn đồi, vằn cá, bọ rùa...) và chỉ đếm đúng chi tiết được hỏi.'
+        subtitle: 'Nhà, đồi, nông trại, Safari, vườn táo',
+        desc: '🏡 Tìm đếm trong tranh: Quan sát bức tranh tổng hợp (ngôi nhà cổ tích, ngọn đồi, nông trại, thảo nguyên Safari, vườn táo...) và đếm đúng chi tiết được hỏi.'
     },
     'compare_more_less': {
         key: 'compare_more_less',
+        unit: 1,
+        stages: [1],
+        tracePolicy: 'optional_target',
+        duelReady: true,
         icon: '⚖️',
         shortTag: '⚖️ Nhiều – Ít',
         title: 'So sánh Nhiều – Ít',
@@ -149,14 +173,22 @@ const EXERCISE_MODES = {
     },
     'order_sequence': {
         key: 'order_sequence',
+        unit: 1,
+        stages: [1, 2, 4],
+        tracePolicy: 'optional_target',
+        duelReady: true,
         icon: '🐣',
-        shortTag: '🐣 Thứ tự',
-        title: 'Thứ tự & Dãy số',
-        subtitle: 'Trình tự trước–sau & xếp xe số',
-        desc: '🐣 Thứ tự sự kiện & Dãy số: Xếp câu chuyện theo trình tự 1 → 2 → 3 (trứng nở, cây mọc, người tuyết...) và xếp đoàn xe số qua đồi.'
+        shortTag: '🐣 Thứ tự & Khuyết',
+        title: 'Thứ tự & Điền số khuyết',
+        subtitle: 'Trình tự 1-2-3, đoàn xe & số khuyết',
+        desc: '🐣 Thứ tự & Dãy số: Xếp câu chuyện theo trình tự 1 → 2 → 3, xếp đoàn xe số qua đồi và điền chữ số còn thiếu trong dãy số.'
     },
     'position_spatial': {
         key: 'position_spatial',
+        unit: 1,
+        stages: [1],
+        tracePolicy: 'optional_target',
+        duelReady: true,
         icon: '🧭',
         shortTag: '🧭 Không gian',
         title: 'Vị trí không gian',
@@ -165,7 +197,7 @@ const EXERCISE_MODES = {
     }
 };
 
-const CONCRETE_EXERCISE_KEYS = [
+const LEGACY_STAGE1_KEYS = [
     'classic',
     'ten_frame_count',
     'ten_frame_make',
@@ -175,6 +207,8 @@ const CONCRETE_EXERCISE_KEYS = [
     'order_sequence',
     'position_spatial'
 ];
+
+const CONCRETE_EXERCISE_KEYS = [...LEGACY_STAGE1_KEYS];
 
 const LEVEL_CONFIGS = {
     '1-5': {
@@ -209,9 +243,45 @@ const LEVEL_CONFIGS = {
         numbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         gridClass: 'grid-cols-5 gap-1.5 sm:gap-2.5',
         cardSizeClass: 'h-11 sm:h-14 text-xl sm:text-3xl',
+        nextLevel: '0-12',
+        nextBtnText: '🌻 Thử sức Dải số 0 – 12!',
+        honorTitle: 'Danh hiệu: Vương Miện Hoàng Gia 1–10 👑'
+    },
+    '0-12': {
+        key: '0-12',
+        icon: '🌻',
+        shortRange: '0–12',
+        title: 'Từ 0 đến 12',
+        numbers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        gridClass: 'grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2',
+        cardSizeClass: 'h-11 sm:h-14 text-xl sm:text-3xl',
+        nextLevel: '10-20',
+        nextBtnText: '🌼 Khám phá Số Teen 10 – 20!',
+        honorTitle: 'Huy hiệu: Mặt Trời Chinh Phục 0–12 🌻'
+    },
+    '10-20': {
+        key: '10-20',
+        icon: '🌼',
+        shortRange: '10–20',
+        title: 'Từ 10 đến 20',
+        numbers: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+        gridClass: 'grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2',
+        cardSizeClass: 'h-11 sm:h-14 text-xl sm:text-3xl',
+        nextLevel: '0-20',
+        nextBtnText: '🏆 Tổng ôn Trọn bộ 0 – 20!',
+        honorTitle: 'Huy hiệu: Hiệp Sĩ Số Teen 10–20 🌼'
+    },
+    '0-20': {
+        key: '0-20',
+        icon: '🏆',
+        shortRange: '0–20',
+        title: 'Trọn bộ 0 đến 20',
+        numbers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+        gridClass: 'grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2',
+        cardSizeClass: 'h-11 sm:h-14 text-xl sm:text-3xl',
         nextLevel: null,
         nextBtnText: '',
-        honorTitle: 'Danh hiệu: Vương Miện Hoàng Gia Trọn Vẹn 👑'
+        honorTitle: 'Danh hiệu: Quán Quân Số Học 0–20 🏆'
     }
 };
 
@@ -440,7 +510,19 @@ const state = {
 
     // Cài đặt Giọng đọc tiếng Việt & Tự động đọc đề bài (tách riêng với hiệu ứng âm thanh SoundFX)
     voiceEnabled: true,
-    autoReadQuestionEnabled: true
+    autoReadQuestionEnabled: true,
+
+    // Hệ thống Lộ trình Math K (2 Tab: Theo Lộ Trình | Chọn Tự Do) & Công tắc Tập viết
+    adventureTracingEnabled: true,
+    pendingAdventureTracingEnabled: true,
+    setupTab: 'roadmap',                // 'roadmap' | 'free'
+    activeRoadmapUnit: 1,
+    activeRoadmapStageId: null,         // 'u1_s1'..'u1_s5' | 'u1_bonus' | 'u1_assess' | null (chơi tự do)
+    pendingRoadmapStageId: 'u1_s1',
+    isAssessmentRun: false,
+    assessmentStageId: null,
+    isAdditionalPracticeRun: false,
+    assessmentWeakSet: []
 };
 
 function clampQuestionCount(val) {
@@ -467,9 +549,9 @@ function normalizeCustomRange(startVal, endVal) {
     let s = parseInt(startVal, 10);
     let e = parseInt(endVal, 10);
     if (!Number.isFinite(s)) s = 1;
-    if (!Number.isFinite(e)) e = 3;
-    s = Math.max(1, Math.min(10, s));
-    e = Math.max(1, Math.min(10, e));
+    if (!Number.isFinite(e)) e = 5;
+    s = Math.max(0, Math.min(20, s));
+    e = Math.max(0, Math.min(20, e));
     if (s > e) {
         const tmp = s;
         s = e;
@@ -485,12 +567,12 @@ function buildRangeNumbers(startVal, endVal) {
     return out;
 }
 
-function normalizeCustomNumbers(nums, fallbackStart = 1, fallbackEnd = 3) {
+function normalizeCustomNumbers(nums, fallbackStart = 1, fallbackEnd = 5) {
     const unique = [];
     if (Array.isArray(nums)) {
         nums.forEach(raw => {
             const n = parseInt(raw, 10);
-            if (Number.isFinite(n) && n >= 1 && n <= 10 && !unique.includes(n)) {
+            if (Number.isFinite(n) && n >= 0 && n <= 20 && !unique.includes(n)) {
                 unique.push(n);
             }
         });
@@ -679,16 +761,33 @@ function getSelectedModesSummary(
     isSingleAnswer = state.singleAnswerMode
 ) {
     const list = normalizeSelectedExerciseModes(selectedModes);
-    const isAll = list.length === CONCRETE_EXERCISE_KEYS.length;
+    const totalCount = CONCRETE_EXERCISE_KEYS.length;
+    const isAll = list.length === totalCount;
+
+    if (state.activeRoadmapStageId && typeof getRoadmapStageById === 'function' && selectedModes === state.selectedExerciseModes) {
+        const st = getRoadmapStageById(state.activeRoadmapStageId);
+        if (st) {
+            const prefix = state.isAdditionalPracticeRun
+                ? '🟠 Ôn bổ sung'
+                : (isSingleAnswer ? `👀 ${st.icon} C${st.stageNumber}` : `${st.icon} ${st.isAssessment ? 'KT Unit 1' : (st.isBonusStage ? 'Thưởng' : `Chặng ${st.stageNumber}`)}`);
+            return {
+                icon: st.icon,
+                headerPrefix: prefix,
+                shortTag: state.isAdditionalPracticeRun ? `🟠 Ôn bổ sung • ${st.shortTitle}` : st.shortTitle,
+                title: state.isAdditionalPracticeRun ? `Ôn bổ sung: ${st.title}` : st.title,
+                desc: st.description
+            };
+        }
+    }
 
     if (isAll) {
         return {
             icon: isSingleAnswer ? '👀' : '🎲',
-            headerPrefix: isSingleAnswer ? '👀 8 dạng' : '🎲',
-            shortTag: isSingleAnswer ? '👀 1 đáp án • 8 dạng' : '🎲 Trộn đều',
-            title: isSingleAnswer ? 'Trộn đủ 8 dạng (1 đáp án)' : 'Trộn xen kẽ tất cả',
+            headerPrefix: isSingleAnswer ? `👀 ${totalCount} dạng` : '🎲',
+            shortTag: isSingleAnswer ? `👀 1 đáp án • ${totalCount} dạng` : '🎲 Trộn đều',
+            title: isSingleAnswer ? `Trộn đủ ${totalCount} dạng (1 đáp án)` : 'Trộn xen kẽ tất cả',
             desc: isSingleAnswer
-                ? '👀 Đang bật 1 đáp án cho đủ 8 dạng bài: Mỗi chặng hiển thị mẫu trực quan kèm duy nhất 1 đáp án đúng để bé xem qua rồi tập viết luôn!'
+                ? `👀 Đang bật 1 đáp án cho đủ ${totalCount} dạng bài: Mỗi chặng hiển thị mẫu trực quan kèm duy nhất 1 đáp án đúng để bé xem qua rồi tiếp tục!`
                 : EXERCISE_MODES.mixed.desc
         };
     }
@@ -701,20 +800,20 @@ function getSelectedModesSummary(
             shortTag: isSingleAnswer ? `👀 ${cfg.shortTag}` : cfg.shortTag,
             title: isSingleAnswer ? `${cfg.title} (1 đáp án)` : cfg.title,
             desc: isSingleAnswer
-                ? `👀 Chế độ 1 đáp án áp dụng cho "${cfg.title}": Hiển thị mẫu trực quan & duy nhất 1 đáp án đúng để bé xem qua rồi tập viết!`
+                ? `👀 Chế độ 1 đáp án áp dụng cho "${cfg.title}": Hiển thị mẫu trực quan & duy nhất 1 đáp án đúng để bé xem qua rồi tiếp tục!`
                 : cfg.desc
         };
     }
 
-    const titles = list.map(k => EXERCISE_MODES[k].title);
-    const shortNames = list.map(k => EXERCISE_MODES[k].shortTag).join(', ');
+    const titles = list.map(k => (EXERCISE_MODES[k] ? EXERCISE_MODES[k].title : k));
+    const shortNames = list.map(k => (EXERCISE_MODES[k] ? EXERCISE_MODES[k].shortTag : k)).join(', ');
     return {
         icon: isSingleAnswer ? '👀' : '🧩',
         headerPrefix: isSingleAnswer ? `👀 ${list.length} dạng` : `🧩 ${list.length} dạng`,
         shortTag: isSingleAnswer ? `👀 1 đáp án • ${list.length} dạng` : `🧩 ${list.length} dạng tự chọn`,
         title: `${list.length} dạng (${titles.slice(0, 2).join(', ')}${titles.length > 2 ? '…' : ''})${isSingleAnswer ? ' • 1 đáp án' : ''}`,
         desc: isSingleAnswer
-            ? `👀 Bật 1 đáp án cho ${list.length} dạng đã chọn (${shortNames}): Bé xem mẫu trực quan & chạm duy nhất 1 đáp án đúng rồi tập viết!`
+            ? `👀 Bật 1 đáp án cho ${list.length} dạng đã chọn (${shortNames}): Bé xem mẫu trực quan & chạm duy nhất 1 đáp án đúng!`
             : `🧩 Trộn xen kẽ ${list.length} dạng bài đã chọn: ${shortNames}.`
     };
 }
@@ -3418,6 +3517,7 @@ function getActiveStageExerciseTask(task = state.queue[0]) {
             obsIdx: task.obsIdx,
             themeIdx: task.witchPhase1ThemeIdx != null ? task.witchPhase1ThemeIdx : task.themeIdx,
             modeKey: task.witchPhase1ModeKey || task.modeKey || 'classic',
+            stageId: task.stageId || null,
             variantSeed: task.witchPhase1Seed != null ? task.witchPhase1Seed : (task.variantSeed || 0) + 17,
             encounterType: 'witch',
             witchSpellKey: task.witchSpellKey,

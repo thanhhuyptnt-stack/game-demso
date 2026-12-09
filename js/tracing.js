@@ -1,5 +1,5 @@
 /* =========================================================================
- * 3. TỌA ĐỘ CHUẨN TẬP VIẾT CHỮ SỐ MẦM NON (1 – 10) TRÊN KHUNG 320 x 250
+ * 3. TỌA ĐỘ CHUẨN TẬP VIẾT CHỮ SỐ MẦM NON (0 – 20 + DẤU +, −, =, ≠) TRÊN KHUNG 320 x 250
  * ========================================================================= */
 const TRACE_VIRTUAL_W = 320;
 const TRACE_VIRTUAL_H = 250;
@@ -90,99 +90,158 @@ function resampleUniformStroke(rawPts, stepPx = 3.8) {
     return out;
 }
 
-function buildNumberStrokes(num) {
-    let rawStrokes = [];
-    switch (num) {
+function buildSingleDigitRawStrokes(digit) {
+    switch (digit) {
+        case 0:
+            // Số 0: 1 nét oval khép kín ngược chiều kim đồng hồ từ chấm xanh đỉnh trên (Lesson 18)
+            return [sampleEllipseArcSeg(160, 125, 50, 87, -90, -450)];
         case 1:
-            rawStrokes = [
+            return [
                 sampleLineSeg(122, 82, 168, 38),
                 sampleLineSeg(168, 38, 168, 212)
             ];
-            break;
         case 2: {
             const endArcX = 158 + 44 * Math.cos((26 * Math.PI) / 180);
             const endArcY = 78 + 40 * Math.sin((26 * Math.PI) / 180);
-            rawStrokes = [
+            return [
                 joinStrokeSegments(
                     sampleEllipseArcSeg(158, 78, 44, 40, -162, 26),
                     sampleCubicSeg(endArcX, endArcY, 186, 126, 146, 174, 114, 212),
                     sampleLineSeg(114, 212, 208, 212)
                 )
             ];
-            break;
         }
         case 3:
-            rawStrokes = [
+            return [
                 joinStrokeSegments(
                     sampleEllipseArcSeg(156, 81, 42, 43, -148, 90),
                     sampleEllipseArcSeg(156, 168, 46, 44, -90, 152)
                 )
             ];
-            break;
         case 4:
-            rawStrokes = [
+            return [
                 joinStrokeSegments(
                     sampleLineSeg(178, 38, 108, 156),
                     sampleLineSeg(108, 156, 214, 156)
                 ),
                 sampleLineSeg(178, 38, 178, 212)
             ];
-            break;
         case 5: {
             const joinX = 158 + 48 * Math.cos((-135 * Math.PI) / 180);
             const joinY = 164 + 48 * Math.sin((-135 * Math.PI) / 180);
-            rawStrokes = [
+            return [
                 joinStrokeSegments(
                     sampleLineSeg(128, 38, joinX, joinY),
                     sampleEllipseArcSeg(158, 164, 48, 48, -135, 150)
                 ),
                 sampleLineSeg(128, 38, 204, 38)
             ];
-            break;
         }
         case 6:
-            rawStrokes = [
+            return [
                 joinStrokeSegments(
                     sampleCubicSeg(196, 56, 172, 26, 114, 54, 114, 164),
                     sampleEllipseArcSeg(160, 164, 46, 48, 180, -168)
                 )
             ];
-            break;
         case 7:
-            rawStrokes = [
+            return [
                 joinStrokeSegments(
                     sampleLineSeg(112, 38, 208, 38),
                     sampleLineSeg(208, 38, 142, 212)
                 )
             ];
-            break;
         case 8:
-            rawStrokes = [
+            return [
                 joinStrokeSegments(
                     sampleEllipseArcSeg(160, 81.5, 41, 43.5, -90, -270),
                     sampleEllipseArcSeg(160, 168.5, 46, 43.5, -90, 270),
                     sampleEllipseArcSeg(160, 81.5, 41, 43.5, 90, -90)
                 )
             ];
-            break;
         case 9:
-            rawStrokes = [
+            return [
                 joinStrokeSegments(
                     sampleEllipseArcSeg(158, 82, 46, 44, 0, -360),
                     sampleLineSeg(204, 82, 204, 156),
                     sampleEllipseArcSeg(160, 156, 44, 56, 0, 142)
                 )
             ];
-            break;
-        case 10:
-            rawStrokes = [
-                sampleLineSeg(56, 86, 102, 38),
-                sampleLineSeg(102, 38, 102, 212),
-                sampleEllipseArcSeg(214, 125, 50, 87, -90, -450)
-            ];
-            break;
         default:
-            rawStrokes = [sampleLineSeg(160, 38, 160, 212)];
+            return [sampleLineSeg(160, 38, 160, 212)];
+    }
+}
+
+function transformRawStrokesX(rawStrokes, scaleX, targetCenterX) {
+    const srcCenter = 160;
+    return rawStrokes.map(seg =>
+        seg.map(pt => ({
+            x: targetCenterX + (pt.x - srcCenter) * scaleX,
+            y: pt.y
+        }))
+    );
+}
+
+function getNumberStrokeDigitSplit(num) {
+    const n = Number(num);
+    if (!Number.isInteger(n) || n < 10 || n > 20) return null;
+    const tens = Math.floor(n / 10);
+    const ones = n % 10;
+    const tensStrokeCount = buildSingleDigitRawStrokes(tens).length;
+    return { tens, ones, splitIndex: tensStrokeCount };
+}
+
+function buildNumberStrokes(num) {
+    let rawStrokes = [];
+
+    // Hỗ trợ ký hiệu toán học mở rộng (+, -, =, ≠)
+    if (num === '+') {
+        rawStrokes = [
+            sampleLineSeg(160, 62, 160, 188),
+            sampleLineSeg(97, 125, 223, 125)
+        ];
+        return rawStrokes.map(pts => resampleUniformStroke(pts, 3.8));
+    }
+    if (num === '-') {
+        rawStrokes = [sampleLineSeg(96, 125, 224, 125)];
+        return rawStrokes.map(pts => resampleUniformStroke(pts, 3.8));
+    }
+    if (num === '=') {
+        rawStrokes = [
+            sampleLineSeg(96, 102, 224, 102),
+            sampleLineSeg(96, 148, 224, 148)
+        ];
+        return rawStrokes.map(pts => resampleUniformStroke(pts, 3.8));
+    }
+    if (num === '≠') {
+        rawStrokes = [
+            sampleLineSeg(96, 102, 224, 102),
+            sampleLineSeg(96, 148, 224, 148),
+            sampleLineSeg(198, 62, 122, 188)
+        ];
+        return rawStrokes.map(pts => resampleUniformStroke(pts, 3.8));
+    }
+
+    const n = Number(num);
+    if (Number.isInteger(n) && n >= 0 && n <= 9) {
+        rawStrokes = buildSingleDigitRawStrokes(n);
+    } else if (n === 10) {
+        rawStrokes = [
+            sampleLineSeg(56, 86, 102, 38),
+            sampleLineSeg(102, 38, 102, 212),
+            sampleEllipseArcSeg(214, 125, 50, 87, -90, -450)
+        ];
+    } else if (Number.isInteger(n) && n >= 11 && n <= 20) {
+        const tens = Math.floor(n / 10);
+        const ones = n % 10;
+        const leftRaw = tens === 1
+            ? [sampleLineSeg(56, 84, 100, 38), sampleLineSeg(100, 38, 100, 212)]
+            : transformRawStrokesX(buildSingleDigitRawStrokes(tens), 0.86, 94);
+        const rightCenterX = ones === 1 ? 214 : 220;
+        const rightRaw = transformRawStrokesX(buildSingleDigitRawStrokes(ones), 0.88, rightCenterX);
+        rawStrokes = [...leftRaw, ...rightRaw];
+    } else {
+        rawStrokes = [sampleLineSeg(160, 38, 160, 212)];
     }
     return rawStrokes.map(pts => resampleUniformStroke(pts, 3.8));
 }
@@ -246,13 +305,14 @@ function updateTracingHeaderUI() {
         return;
     }
 
-    if (num === 10) {
-        if (traceState.strokeIndex < 2) {
-            promptEl.textContent = `✍️ Viết số 10: Bé viết chữ số 1 bên trái trước nhé!`;
-            badgeEl.textContent = `Nét ${cur} / 3`;
+    const splitInfo = getNumberStrokeDigitSplit(num);
+    if (splitInfo) {
+        if (traceState.strokeIndex < splitInfo.splitIndex) {
+            promptEl.textContent = `✍️ Viết số ${num}: Bé viết chữ số ${splitInfo.tens} bên trái trước nhé!`;
+            badgeEl.textContent = `Nét ${cur} / ${total}`;
         } else {
-            promptEl.textContent = `✍️ Tiếp theo: Bé tô vòng tròn chữ số 0 bên phải nhé!`;
-            badgeEl.textContent = `Nét 3 / 3`;
+            promptEl.textContent = `✍️ Tiếp theo: Bé viết chữ số ${splitInfo.ones} bên phải nhé!`;
+            badgeEl.textContent = `Nét ${cur} / ${total}`;
         }
     } else if (currentTask && currentTask.encounterType === 'witch') {
         promptEl.textContent = `🪄 Bé tô số ${num} thật đẹp để phá khiên cuối đuổi Phù Thủy nhé!`;
@@ -544,8 +604,9 @@ function completeCurrentStroke() {
         SoundFX.playStrokeComplete();
         updateTracingHeaderUI();
 
-        if (traceState.targetNumber === 10 && traceState.strokeIndex === 2) {
-            speakVietnamese('Giỏi lắm! Giờ bé viết tiếp số không bên phải nhé!');
+        const splitInfo = getNumberStrokeDigitSplit(traceState.targetNumber);
+        if (splitInfo && traceState.strokeIndex === splitInfo.splitIndex) {
+            speakVietnamese(`Giỏi lắm! Giờ bé viết tiếp chữ số ${splitInfo.ones} bên phải nhé!`);
         }
     } else {
         traceState.progressIdx = stroke.length - 1;
@@ -555,26 +616,20 @@ function completeCurrentStroke() {
     }
 }
 
-function celebrateTracingComplete() {
+// Hàm hoàn tất chặng dùng chung cho cả 2 nhánh: CÓ tập viết & KHÔNG tập viết (skipTracing)
+function finalizeCompletedStage(options = {}) {
     state.isTransitioning = true;
-    const targetNum = traceState.targetNumber;
+    const didTrace = Boolean(options.didTrace);
+    const targetNum = options.targetNum !== undefined ? options.targetNum : traceState.targetNumber;
     const wasInvalidated = state.isInvalidated;
     const hadMistakeInStage = Boolean(state.stageHasMistake || state.wrongCount > 0);
     const completedTask = state.queue[0] || null;
     const completedEncounterType = (completedTask && completedTask.encounterType) ? completedTask.encounterType : 'normal';
     const completedHazardKey = completedTask ? completedTask.hazardKey : null;
 
-    // Tung pháo giấy mini & sao lấp lánh ngay trên bảng tập viết
-    traceState.strokes.forEach(st => {
-        for (let i = 0; i < st.length; i += 7) {
-            spawnTraceParticles(st[i].x, st[i].y, 2);
-        }
-    });
-    spawnMiniTracingConfetti();
-
     triggerCatReaction('cheer');
 
-    // Xử lý hiệu ứng đánh bại Phù Thủy hoặc hóa giải Vật Cản Đặc Biệt ngay khi hoàn tất tập viết
+    // Xử lý hiệu ứng đánh bại Phù Thủy hoặc hóa giải Vật Cản Đặc Biệt
     let encounterBonusSpeech = null;
     let encounterSuccessBanner = null;
     if (completedEncounterType === 'witch' && typeof resolveWitchDefeatOnTraceComplete === 'function') {
@@ -589,11 +644,18 @@ function celebrateTracingComplete() {
             encounterBonusSpeech = res.speech || null;
             encounterSuccessBanner = res.banner || null;
         }
-    } else {
+    } else if (didTrace) {
         SoundFX.playCorrectFanfare();
     }
 
-    speakVietnamese(encounterBonusSpeech || `Bé viết số ${targetNum} giỏi quá!`);
+    if (didTrace) {
+        speakVietnamese(encounterBonusSpeech || `Bé viết số ${targetNum} giỏi quá!`);
+    } else if (encounterBonusSpeech) {
+        speakVietnamese(encounterBonusSpeech, { queue: true });
+        if (encounterSuccessBanner && typeof setFeedback === 'function') {
+            setFeedback(encounterSuccessBanner, 'success');
+        }
+    }
 
     // Lấy câu vừa hoàn thành ra khỏi đầu hàng đợi
     state.queue.shift();
@@ -610,11 +672,15 @@ function celebrateTracingComplete() {
         renderProgressTrack(false);
         nextBannerMessage = state.difficultyKey === 'perfect'
             ? `💎 Cố lên nhé! Hoàn thành nốt vòng này rồi mình chinh phục tiếp nào!`
-            : `🐾 Nhớ kĩ số ${targetNum} để lát làm lại ở cuối nhé!`;
+            : `🐾 Nhớ kĩ bài vừa rồi để lát làm lại ở cuối nhé!`;
     }
 
-    // Giữ chữ số hoàn chỉnh trên bảng viết ~2.2 giây để bé ngắm lại (hoặc 2.35s khi Phù Thủy bay đi) rồi mở bảng phần thưởng (nếu đúng ngay từ lần đầu)!
-    const waitMs = completedEncounterType === 'witch' ? 2350 : 2200;
+    const waitMs = options.waitMs !== undefined
+        ? options.waitMs
+        : (didTrace
+            ? (completedEncounterType === 'witch' ? 2350 : 2200)
+            : (completedEncounterType === 'witch' ? 1950 : 1450));
+
     scheduleGameTimeout(() => {
         openRewardPickerAfterTrace({
             wasInvalidated,
@@ -623,9 +689,25 @@ function celebrateTracingComplete() {
             nextBannerMessage,
             completedEncounterType,
             completedHazardKey,
-            encounterSuccessBanner
+            encounterSuccessBanner,
+            didTrace
         });
     }, waitMs);
+}
+
+function celebrateTracingComplete() {
+    state.isTransitioning = true;
+    const targetNum = traceState.targetNumber;
+
+    // Tung pháo giấy mini & sao lấp lánh ngay trên bảng tập viết
+    traceState.strokes.forEach(st => {
+        for (let i = 0; i < st.length; i += 7) {
+            spawnTraceParticles(st[i].x, st[i].y, 2);
+        }
+    });
+    spawnMiniTracingConfetti();
+
+    finalizeCompletedStage({ didTrace: true, targetNum });
 }
 
 /* =========================================================================
