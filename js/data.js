@@ -459,6 +459,7 @@ const state = {
     pendingCustomNumbers: [1, 2, 3],
     setupFocusBannerMsg: '',        // Ghi chú ngắn khi mở Cài đặt từ bảng phân tích lỗi
     returnToVictoryOnClose: false,  // true khi mở Cài đặt từ màn hình Chiến thắng để có thể quay lại xem phân tích
+    returnToCharacterOnClose: false, // true khi mở Cài đặt từ màn hình Chọn Nhân Vật để có thể quay lại chọn nhân vật
     questionCountMode: 'auto',      // 'auto' (theo số lượng chữ số của cấp) | 'custom' (số câu tùy chọn)
     pendingQuestionCountMode: 'auto',
     customQuestionCount: 5,         // Số câu tùy chọn (1–30)

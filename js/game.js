@@ -756,6 +756,8 @@ function openCharacterModal(isMidGameSwitch = false) {
 
     document.getElementById('startModal').classList.add('hidden');
     document.getElementById('victoryModal').classList.add('hidden');
+    state.returnToVictoryOnClose = false;
+    state.returnToCharacterOnClose = false;
 
     const modal = document.getElementById('characterModal');
     const card = document.getElementById('characterModalCard');
@@ -788,7 +790,7 @@ function proceedFromCharacterToSettings() {
     const modal = document.getElementById('characterModal');
     if (modal) modal.classList.add('hidden');
     SoundFX.playCountChime(5);
-    openStartModal(false);
+    openStartModal(true, { returnToCharacter: true });
 }
 
 function initScenerySVG() {
@@ -3403,7 +3405,7 @@ function startAdditionalPracticeFromVictory(assessId = 'u1_assess') {
         ? assessProg.weakKeys
         : (state.assessmentWeakSet || []);
     if (!weakKeys.length) {
-        openStartModal(false, { returnToVictory: false });
+        openStartModal(true, { returnToVictory: true });
         return;
     }
     const practiceTasks = buildAdditionalPracticeTasks(assessId, weakKeys);
@@ -5130,6 +5132,7 @@ function openStartModal(allowClose, options = {}) {
     }
 
     state.returnToVictoryOnClose = Boolean(opts.returnToVictory);
+    state.returnToCharacterOnClose = !state.returnToVictoryOnClose && Boolean(opts.returnToCharacter || !state.hasStartedOnce);
     state.pendingQuestionCountMode = state.questionCountMode;
     state.pendingCustomQuestionCount = state.customQuestionCount;
     state.pendingDifficultyKey = state.difficultyKey;
@@ -5145,12 +5148,31 @@ function openStartModal(allowClose, options = {}) {
     const charModal = document.getElementById('characterModal');
     if (charModal) charModal.classList.add('hidden');
     document.getElementById('victoryModal').classList.add('hidden');
-    document.getElementById('startModal').classList.remove('hidden');
+    const startModal = document.getElementById('startModal');
+    if (startModal) startModal.classList.remove('hidden');
+    const startModalCard = document.getElementById('startModalCard');
+    if (startModalCard) startModalCard.scrollTop = 0;
+
+    const canClose = state.returnToVictoryOnClose || state.returnToCharacterOnClose || Boolean(allowClose && state.hasStartedOnce);
+    const topCloseBtn = document.getElementById('btnCloseStartModalTop');
+    if (topCloseBtn) {
+        topCloseBtn.classList.toggle('hidden', !canClose);
+        const topLabel = state.returnToVictoryOnClose
+            ? 'Đóng và quay lại màn hình kết quả'
+            : (state.returnToCharacterOnClose
+                ? 'Đóng và quay lại chọn nhân vật'
+                : 'Đóng bảng cài đặt');
+        topCloseBtn.setAttribute('aria-label', topLabel);
+        topCloseBtn.setAttribute('title', topLabel);
+    }
 
     const cancelBtn = document.getElementById('btnCancelSettings');
     if (cancelBtn) {
         if (state.returnToVictoryOnClose) {
             cancelBtn.textContent = '← Kết quả';
+            cancelBtn.classList.remove('hidden');
+        } else if (state.returnToCharacterOnClose) {
+            cancelBtn.textContent = '← Quay lại';
             cancelBtn.classList.remove('hidden');
         } else if (allowClose && state.hasStartedOnce) {
             cancelBtn.textContent = 'Đóng';
@@ -5172,12 +5194,43 @@ function openStartModal(allowClose, options = {}) {
 }
 
 function closeStartModal() {
-    document.getElementById('startModal').classList.add('hidden');
+    const startModal = document.getElementById('startModal');
+    if (!startModal || startModal.classList.contains('hidden')) return;
+    startModal.classList.add('hidden');
     state.setupFocusBannerMsg = '';
     if (state.returnToVictoryOnClose) {
         state.returnToVictoryOnClose = false;
+        state.returnToCharacterOnClose = false;
         const victoryModal = document.getElementById('victoryModal');
         if (victoryModal) victoryModal.classList.remove('hidden');
+        return;
+    }
+    if (state.returnToCharacterOnClose || !state.hasStartedOnce) {
+        state.returnToCharacterOnClose = false;
+        openCharacterModal(false);
+    }
+}
+
+function initStartModalDismissHandlers() {
+    const startModal = document.getElementById('startModal');
+    if (startModal && !startModal.dataset.dismissBound) {
+        startModal.dataset.dismissBound = '1';
+        startModal.addEventListener('click', (event) => {
+            if (event.target === startModal) {
+                closeStartModal();
+            }
+        });
+    }
+    if (!document.documentElement.dataset.startModalEscBound) {
+        document.documentElement.dataset.startModalEscBound = '1';
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            const modal = document.getElementById('startModal');
+            const duelModal = document.getElementById('duelSetupModal');
+            if (modal && !modal.classList.contains('hidden') && (!duelModal || duelModal.classList.contains('hidden'))) {
+                closeStartModal();
+            }
+        });
     }
 }
 
@@ -5467,6 +5520,7 @@ function confirmAndStartJourney() {
     state.singleAnswerMode = Boolean(state.pendingSingleAnswerMode);
     state.setupFocusBannerMsg = '';
     state.returnToVictoryOnClose = false;
+    state.returnToCharacterOnClose = false;
     state.difficultyKey = state.pendingDifficultyKey;
     state.orderMode = state.pendingOrderMode;
     state.adventureEncountersEnabled = Boolean(state.pendingAdventureEncountersEnabled);
@@ -5488,6 +5542,7 @@ function startNewJourney(options = {}) {
     const charCfg = getActiveCharacterConfig();
     state.hasStartedOnce = true;
     state.returnToVictoryOnClose = false;
+    state.returnToCharacterOnClose = false;
     state.setupFocusBannerMsg = '';
     resetSessionAttempts();
     if (!options || !options.customQueue) {
@@ -5622,6 +5677,7 @@ function initGameApp() {
     state.pendingCustomRangeEnd = initNums[initNums.length - 1];
     state.setupFocusBannerMsg = '';
     state.returnToVictoryOnClose = false;
+    state.returnToCharacterOnClose = false;
     resetSessionAttempts();
     state.questionCountMode = initialStage ? 'custom' : 'auto';
     state.pendingQuestionCountMode = state.questionCountMode;
@@ -5664,6 +5720,7 @@ function initGameApp() {
     renderNumberCards(state.queue[0]);
     renderProgressTrack(false);
     initTracingPointerEvents();
+    initStartModalDismissHandlers();
     loadCurrentObstacle(false);
     openCharacterModal(false);
     requestAnimationFrame(animateMainLoop);

@@ -21,7 +21,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Mali:wght@500;600;700&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
 
     <!-- CSS tĩnh đã biên dịch sẵn (thay thế hoàn toàn Tailwind CDN runtime giúp mở trang tức thì) -->
-    <link rel="stylesheet" href="./css/styles.css?v=vn6">
+    <link rel="stylesheet" href="./css/styles.css?v=vn7">
     <link rel="stylesheet" href="./css/duel.css?v=vn6">
 </head>
 <body class="flex flex-col h-[100dvh] max-h-[100dvh] w-full overflow-hidden">
@@ -969,9 +969,17 @@
     <!-- ================= HỆ THỐNG CÀI ĐẶT & CẤP ĐỘ ĐẦY ĐỦ (MÀN HÌNH BẮT ĐẦU & MODAL ⚙️) ================= -->
     <div id="startModal" class="hidden fixed inset-0 bg-[#3B1929]/55 backdrop-blur-sm z-[45] flex items-center justify-center p-2">
         <div id="startModalCard" class="bg-[#fff9fb] border-4 border-[#ff5c8a] rounded-[26px] max-w-md sm:max-w-lg w-full max-h-[96dvh] overflow-y-auto px-3 sm:px-4 pt-2.5 pb-3 sm:pb-3.5 shadow-2xl relative">
+            <!-- Nút đóng nhanh ở góc trên bên phải -->
+            <button type="button" id="btnCloseStartModalTop" onclick="closeStartModal()"
+                aria-label="Đóng bảng cài đặt" title="Đóng bảng cài đặt"
+                class="start-modal-close-btn">
+                <span aria-hidden="true">✕</span>
+                <span class="start-modal-close-label">Đóng</span>
+            </button>
+
             <!-- Huy hiệu đôi nhân vật & tiêu đề game -->
-            <div class="flex items-center justify-center gap-2">
-                <div class="w-14 h-8 rounded-2xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-2 border-white shadow-sm flex items-center justify-center gap-0.5 text-sm px-2">
+            <div class="start-modal-header-row flex items-center justify-center gap-2">
+                <div class="shrink-0 w-14 h-8 rounded-2xl bg-gradient-to-b from-[#FFD166] to-[#FFB703] border-2 border-white shadow-sm flex items-center justify-center gap-0.5 text-sm px-2">
                     <span id="startBadgeHero">👸</span><span id="startBadgeHeart">💗</span><span id="startBadgePet">🐱</span>
                 </div>
                 <h1 id="startModalTitle" class="font-title text-xl sm:text-2xl text-[#ff3b6b] leading-tight">
@@ -2006,7 +2014,7 @@
     </div>
 
     <!-- Mã nguồn trò chơi tách mô-đun gọn gàng, tải theo đúng thứ tự phụ thuộc -->
-    <script src="./js/data.js?v=vn6" defer></script>
+    <script src="./js/data.js?v=vn7" defer></script>
     <script src="./js/progress-store.js?v=vn6" defer></script>
     <script src="./js/audio.js?v=vn0" defer></script>
     <script src="./js/exercises/registry.js?v=vn6" defer></script>
@@ -2033,7 +2041,7 @@
     <script src="./js/roadmap.js?v=vn6" defer></script>
     <script src="./js/tracing.js?v=vn6" defer></script>
     <script src="./js/exercises.js?v=vn0" defer></script>
-    <script src="./js/game.js?v=vn6" defer></script>
+    <script src="./js/game.js?v=vn7" defer></script>
     <script src="./js/duel.js?v=vn6" defer></script>
 </body>
 </html>

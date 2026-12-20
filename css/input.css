@@ -3487,3 +3487,88 @@ body.theme-prince #setupFocusBanner {
     border-color: #F59E0B;
     color: #92400E;
 }
+
+/* =========================================================================
+ * NÚT ĐÓNG NHANH Ở GÓC TRÊN BÊN PHẢI BẢNG CÀI ĐẶT (#startModalCard)
+ * ========================================================================= */
+.start-modal-close-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9999px;
+    border: 2px solid #ffc2d4;
+    background: #fff0f5;
+    color: #9e1f47;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(255, 92, 138, 0.14);
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    touch-action: manipulation;
+}
+.start-modal-close-btn:hover {
+    background: #ffe3ec;
+    border-color: #ff85a8;
+    color: #c9184a;
+}
+.start-modal-close-btn:active {
+    transform: scale(0.94);
+}
+.start-modal-close-label {
+    display: none;
+    font-size: 12px;
+    font-weight: 700;
+}
+.start-modal-header-row {
+    padding-right: 38px;
+}
+
+@media (min-width: 480px) {
+    .start-modal-close-btn {
+        top: 12px;
+        right: 14px;
+        padding: 0 11px;
+        border-radius: 12px;
+    }
+    .start-modal-close-label {
+        display: inline;
+    }
+    .start-modal-header-row {
+        padding-left: 78px;
+        padding-right: 78px;
+    }
+}
+
+@media (min-width: 640px) {
+    .start-modal-close-btn {
+        top: 14px;
+        right: 18px;
+        height: 34px;
+        padding: 0 12px;
+    }
+    .start-modal-header-row {
+        padding-left: 86px;
+        padding-right: 86px;
+    }
+}
+
+body.theme-prince .start-modal-close-btn {
+    border-color: #93C5FD;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.14);
+}
+body.theme-prince .start-modal-close-btn:hover {
+    background: #DBEAFE;
+    border-color: #3B82F6;
+    color: #1E40AF;
+}
