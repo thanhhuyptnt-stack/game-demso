@@ -3513,11 +3513,16 @@ function getActiveStageExerciseTask(task = state.queue[0]) {
     if (task.encounterType === 'witch' && (task.witchShieldsLeft || 0) > 1) {
         return {
             num: task.witchPhase1Num != null ? task.witchPhase1Num : task.num,
+            subject: task.subject || 'math',
             isRetry: task.isRetry,
             obsIdx: task.obsIdx,
             themeIdx: task.witchPhase1ThemeIdx != null ? task.witchPhase1ThemeIdx : task.themeIdx,
             modeKey: task.witchPhase1ModeKey || task.modeKey || 'classic',
             stageId: task.stageId || null,
+            sourceStageId: task.witchPhase1SourceStageId !== undefined ? task.witchPhase1SourceStageId : (task.sourceStageId || null),
+            vnScope: task.vnScope || null,
+            vnCustomSymbols: Array.isArray(task.vnCustomSymbols) ? task.vnCustomSymbols : null,
+            vnPayload: task.witchPhase1VnPayload !== undefined ? task.witchPhase1VnPayload : null,
             variantSeed: task.witchPhase1Seed != null ? task.witchPhase1Seed : (task.variantSeed || 0) + 17,
             encounterType: 'witch',
             witchSpellKey: task.witchSpellKey,

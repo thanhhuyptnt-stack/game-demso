@@ -1,8 +1,37 @@
 /* =========================================================================
- * 3. TỌA ĐỘ CHUẨN TẬP VIẾT CHỮ SỐ MẦM NON (0 – 20 + DẤU +, −, =, ≠) TRÊN KHUNG 320 x 250
+ * 3. TỌA ĐỘ CHUẨN TẬP VIẾT CHỮ SỐ (0–20 + DẤU) & 29 CHỮ CÁI TIẾNG VIỆT IN THƯỜNG (320 x 250)
  * ========================================================================= */
 const TRACE_VIRTUAL_W = 320;
 const TRACE_VIRTUAL_H = 250;
+
+const VN_TRACE_LETTERS = [
+    'a', 'ă', 'â', 'b', 'c', 'd', 'đ', 'e', 'ê', 'g', 'h', 'i', 'k', 'l',
+    'm', 'n', 'o', 'ô', 'ơ', 'p', 'q', 'r', 's', 't', 'u', 'ư', 'v', 'x', 'y'
+];
+const VN_TRACE_LETTER_SET = new Set(VN_TRACE_LETTERS);
+
+function isTraceableVnLetter(val) {
+    if (typeof val !== 'string') return false;
+    return VN_TRACE_LETTER_SET.has(val.trim().toLowerCase());
+}
+
+function formatTraceTargetLabel(val) {
+    if (isTraceableVnLetter(val)) {
+        return `chữ "${val.trim().toLowerCase()}"`;
+    }
+    return `số ${val}`;
+}
+
+function formatTraceTargetSpeech(val) {
+    if (isTraceableVnLetter(val)) {
+        const clean = val.trim().toLowerCase();
+        const spoken = (typeof VnSpeech !== 'undefined' && typeof VnSpeech.normalizePhonetic === 'function')
+            ? VnSpeech.normalizePhonetic(clean)
+            : clean;
+        return `chữ ${spoken}`;
+    }
+    return `số ${val}`;
+}
 
 function sampleLineSeg(x0, y0, x1, y1, steps = 48) {
     const pts = [];
@@ -191,8 +220,184 @@ function getNumberStrokeDigitSplit(num) {
     return { tens, ones, splitIndex: tensStrokeCount };
 }
 
+function buildVnLetterRawStrokes(letter) {
+    const ch = String(letter || '').trim().toLowerCase();
+    // Khung ô li Tiếng Việt: đường trên (34), thân chữ x-height (102), đường đậm (186), nét khuyết dưới (232)
+    const aOval = () => sampleEllipseArcSeg(148, 144, 34, 42, -32, -392);
+    const aStem = () => joinStrokeSegments(
+        sampleLineSeg(182, 102, 182, 174),
+        sampleCubicSeg(182, 174, 182, 186, 190, 188, 198, 184)
+    );
+    const eMain = () => joinStrokeSegments(
+        sampleLineSeg(126, 144, 196, 144),
+        sampleEllipseArcSeg(160, 144, 36, 42, 0, -318)
+    );
+    const oMain = () => sampleEllipseArcSeg(160, 144, 40, 42, -90, -450);
+    const uLeft = () => joinStrokeSegments(
+        sampleLineSeg(126, 102, 126, 154),
+        sampleCubicSeg(126, 154, 126, 192, 186, 192, 186, 154)
+    );
+    const uRight = () => sampleLineSeg(186, 102, 186, 186);
+    const hatAt = (cx) => joinStrokeSegments(
+        sampleLineSeg(cx - 22, 86, cx, 62),
+        sampleLineSeg(cx, 62, cx + 22, 86)
+    );
+    const bellyRight = () => joinStrokeSegments(
+        sampleCubicSeg(124, 122, 140, 96, 198, 98, 198, 144),
+        sampleCubicSeg(198, 144, 198, 190, 140, 192, 124, 168)
+    );
+
+    switch (ch) {
+        case 'a':
+            return [aOval(), aStem()];
+        case 'ă':
+            return [
+                aOval(),
+                aStem(),
+                sampleCubicSeg(126, 70, 136, 90, 160, 90, 170, 70)
+            ];
+        case 'â':
+            return [aOval(), aStem(), hatAt(148)];
+        case 'b':
+            return [sampleLineSeg(124, 36, 124, 186), bellyRight()];
+        case 'c':
+            return [sampleEllipseArcSeg(164, 144, 40, 42, -40, -320)];
+        case 'd':
+            return [aOval(), sampleLineSeg(182, 38, 182, 186)];
+        case 'đ':
+            return [aOval(), sampleLineSeg(182, 38, 182, 186), sampleLineSeg(160, 66, 206, 66)];
+        case 'e':
+            return [eMain()];
+        case 'ê':
+            return [eMain(), hatAt(160)];
+        case 'g':
+            return [
+                aOval(),
+                joinStrokeSegments(
+                    sampleLineSeg(182, 102, 182, 196),
+                    sampleCubicSeg(182, 196, 182, 232, 134, 236, 120, 214)
+                )
+            ];
+        case 'h':
+            return [
+                sampleLineSeg(124, 36, 124, 186),
+                joinStrokeSegments(
+                    sampleCubicSeg(124, 132, 130, 96, 194, 96, 194, 136),
+                    sampleLineSeg(194, 136, 194, 186)
+                )
+            ];
+        case 'i':
+            return [
+                sampleLineSeg(160, 102, 160, 186),
+                sampleEllipseArcSeg(160, 68, 8, 8, -90, 270, 32)
+            ];
+        case 'k':
+            return [
+                sampleLineSeg(124, 36, 124, 186),
+                joinStrokeSegments(
+                    sampleLineSeg(194, 102, 126, 146),
+                    sampleLineSeg(126, 146, 198, 186)
+                )
+            ];
+        case 'l':
+            return [
+                joinStrokeSegments(
+                    sampleLineSeg(158, 36, 158, 174),
+                    sampleCubicSeg(158, 174, 158, 186, 168, 188, 178, 184)
+                )
+            ];
+        case 'm':
+            return [
+                sampleLineSeg(90, 102, 90, 186),
+                joinStrokeSegments(
+                    sampleCubicSeg(90, 132, 96, 98, 160, 98, 160, 136),
+                    sampleLineSeg(160, 136, 160, 186)
+                ),
+                joinStrokeSegments(
+                    sampleCubicSeg(160, 132, 166, 98, 230, 98, 230, 136),
+                    sampleLineSeg(230, 136, 230, 186)
+                )
+            ];
+        case 'n':
+            return [
+                sampleLineSeg(124, 102, 124, 186),
+                joinStrokeSegments(
+                    sampleCubicSeg(124, 132, 130, 96, 194, 96, 194, 136),
+                    sampleLineSeg(194, 136, 194, 186)
+                )
+            ];
+        case 'o':
+            return [oMain()];
+        case 'ô':
+            return [oMain(), hatAt(160)];
+        case 'ơ':
+            return [
+                sampleEllipseArcSeg(154, 144, 38, 42, -90, -450),
+                sampleCubicSeg(186, 104, 212, 90, 224, 114, 198, 128)
+            ];
+        case 'p':
+            return [sampleLineSeg(124, 102, 124, 230), bellyRight()];
+        case 'q':
+            return [aOval(), sampleLineSeg(182, 102, 182, 230)];
+        case 'r':
+            return [
+                sampleLineSeg(136, 102, 136, 186),
+                sampleCubicSeg(136, 134, 144, 100, 174, 98, 194, 110)
+            ];
+        case 's':
+            return [
+                joinStrokeSegments(
+                    sampleCubicSeg(188, 114, 174, 96, 126, 98, 126, 122),
+                    sampleCubicSeg(126, 122, 126, 144, 194, 144, 194, 166),
+                    sampleCubicSeg(194, 166, 194, 190, 142, 192, 124, 174)
+                )
+            ];
+        case 't':
+            return [
+                joinStrokeSegments(
+                    sampleLineSeg(156, 52, 156, 168),
+                    sampleCubicSeg(156, 168, 156, 188, 176, 190, 190, 182)
+                ),
+                sampleLineSeg(128, 102, 188, 102)
+            ];
+        case 'u':
+            return [uLeft(), uRight()];
+        case 'ư':
+            return [
+                uLeft(),
+                uRight(),
+                sampleCubicSeg(188, 102, 214, 88, 224, 112, 198, 124)
+            ];
+        case 'v':
+            return [
+                joinStrokeSegments(
+                    sampleLineSeg(118, 102, 160, 186),
+                    sampleLineSeg(160, 186, 202, 102)
+                )
+            ];
+        case 'x':
+            return [
+                sampleLineSeg(122, 102, 198, 186),
+                sampleLineSeg(198, 102, 122, 186)
+            ];
+        case 'y':
+            return [
+                sampleLineSeg(124, 102, 160, 182),
+                sampleLineSeg(196, 102, 134, 230)
+            ];
+        default:
+            return [aOval(), aStem()];
+    }
+}
+
 function buildNumberStrokes(num) {
     let rawStrokes = [];
+
+    // Hỗ trợ 29 chữ cái Tiếng Việt in thường (Sprint VN-6)
+    if (isTraceableVnLetter(num)) {
+        rawStrokes = buildVnLetterRawStrokes(num);
+        return rawStrokes.map(pts => resampleUniformStroke(pts, 3.6));
+    }
 
     // Hỗ trợ ký hiệu toán học mở rộng (+, -, =, ≠)
     if (num === '+') {
@@ -275,6 +480,8 @@ function openNumberTracingStep(targetNum) {
 
 function updateTracingHeaderUI() {
     const num = traceState.targetNumber;
+    const isLetter = isTraceableVnLetter(num);
+    const labelText = formatTraceTargetLabel(num);
     const total = traceState.strokes.length;
     const cur = Math.min(total, traceState.strokeIndex + 1);
 
@@ -284,12 +491,12 @@ function updateTracingHeaderUI() {
 
     if (traceState.completedAll) {
         if (currentTask && currentTask.encounterType === 'witch') {
-            promptEl.textContent = `🧙‍♀️✨ Phá tan bùa phép rồi! Bé viết số ${num} siêu giỏi!`;
+            promptEl.textContent = `🧙‍♀️✨ Phá tan bùa phép rồi! Bé viết ${labelText} siêu giỏi!`;
         } else if (currentTask && currentTask.encounterType === 'hazard') {
             const hCfg = getSpecialHazardConfig(currentTask.hazardKey);
-            promptEl.textContent = `${hCfg.icon} Vượt qua ${hCfg.name} rồi! Bé viết số ${num} giỏi quá! 🌟`;
+            promptEl.textContent = `${hCfg.icon} Vượt qua ${hCfg.name} rồi! Bé viết ${labelText} giỏi quá! 🌟`;
         } else {
-            promptEl.textContent = `Bé viết số ${num} giỏi quá! 🌟`;
+            promptEl.textContent = `Bé viết ${labelText} giỏi quá! 🌟`;
         }
         badgeEl.textContent = 'Hoàn thành ✓';
         badgeEl.className = 'shrink-0 bg-[#DCFCE7] border-2 border-[#4ADE80] text-[#15803D] text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-xl';
@@ -300,12 +507,12 @@ function updateTracingHeaderUI() {
     syncTracingDotModeBtnUI();
 
     if (traceState.dotOnlyMode) {
-        promptEl.textContent = `🟢 Tự viết từ chấm xanh: Bé nhớ nét và viết số ${num} nhé!`;
+        promptEl.textContent = `🟢 Tự viết từ chấm xanh: Bé nhớ nét và viết ${labelText} nhé!`;
         badgeEl.textContent = total === 1 ? '1 nét' : `Nét ${cur} / ${total}`;
         return;
     }
 
-    const splitInfo = getNumberStrokeDigitSplit(num);
+    const splitInfo = isLetter ? null : getNumberStrokeDigitSplit(num);
     if (splitInfo) {
         if (traceState.strokeIndex < splitInfo.splitIndex) {
             promptEl.textContent = `✍️ Viết số ${num}: Bé viết chữ số ${splitInfo.tens} bên trái trước nhé!`;
@@ -315,14 +522,14 @@ function updateTracingHeaderUI() {
             badgeEl.textContent = `Nét ${cur} / ${total}`;
         }
     } else if (currentTask && currentTask.encounterType === 'witch') {
-        promptEl.textContent = `🪄 Bé tô số ${num} thật đẹp để phá khiên cuối đuổi Phù Thủy nhé!`;
+        promptEl.textContent = `🪄 Bé tô ${labelText} thật đẹp để phá khiên cuối đuổi Phù Thủy nhé!`;
         badgeEl.textContent = total === 1 ? '1 nét liền' : `Nét ${cur} / ${total}`;
     } else if (currentTask && currentTask.encounterType === 'hazard') {
         const hCfg = getSpecialHazardConfig(currentTask.hazardKey);
-        promptEl.textContent = `${hCfg.icon} Bé tô số ${num} để vượt qua ${hCfg.name} nhé!`;
+        promptEl.textContent = `${hCfg.icon} Bé tô ${labelText} để vượt qua ${hCfg.name} nhé!`;
         badgeEl.textContent = total === 1 ? '1 nét liền' : `Nét ${cur} / ${total}`;
     } else {
-        promptEl.textContent = `✍️ Bé tô theo mũi tên để viết số ${num} nhé!`;
+        promptEl.textContent = `✍️ Bé tô theo mũi tên để viết ${labelText} nhé!`;
         badgeEl.textContent = total === 1 ? '1 nét liền' : `Nét ${cur} / ${total}`;
     }
 }
@@ -350,7 +557,7 @@ function toggleTracingDotMode() {
     SoundFX.playCountChime(traceState.dotOnlyMode ? 6 : 4);
     speakVietnamese(
         traceState.dotOnlyMode
-            ? `Chế độ tự viết từ dấu chấm xanh! Bé đặt tay vào chấm xanh để viết số ${traceState.targetNumber} nhé!`
+            ? `Chế độ tự viết từ dấu chấm xanh! Bé đặt tay vào chấm xanh để viết ${formatTraceTargetSpeech(traceState.targetNumber)} nhé!`
             : `Đã bật lại nét đứt và mũi tên hướng dẫn!`
     );
 }
@@ -604,7 +811,7 @@ function completeCurrentStroke() {
         SoundFX.playStrokeComplete();
         updateTracingHeaderUI();
 
-        const splitInfo = getNumberStrokeDigitSplit(traceState.targetNumber);
+        const splitInfo = isTraceableVnLetter(traceState.targetNumber) ? null : getNumberStrokeDigitSplit(traceState.targetNumber);
         if (splitInfo && traceState.strokeIndex === splitInfo.splitIndex) {
             speakVietnamese(`Giỏi lắm! Giờ bé viết tiếp chữ số ${splitInfo.ones} bên phải nhé!`);
         }
@@ -649,7 +856,7 @@ function finalizeCompletedStage(options = {}) {
     }
 
     if (didTrace) {
-        speakVietnamese(encounterBonusSpeech || `Bé viết số ${targetNum} giỏi quá!`);
+        speakVietnamese(encounterBonusSpeech || `Bé viết ${formatTraceTargetSpeech(targetNum)} giỏi quá!`);
     } else if (encounterBonusSpeech) {
         speakVietnamese(encounterBonusSpeech, { queue: true });
         if (encounterSuccessBanner && typeof setFeedback === 'function') {
@@ -788,13 +995,21 @@ function updateAndRenderTracingCanvas(timestamp, dt) {
     ctx.scale(traceState.scale, traceState.scale);
 
     const tColors = getActiveCharacterConfig().tracingColors;
+    const isVnLetter = isTraceableVnLetter(traceState.targetNumber);
+    const wUpcomingOuter = isVnLetter ? 32 : 42;
+    const wUpcomingInner = isVnLetter ? 26 : 36;
+    const wActiveOuter = isVnLetter ? 34 : 44;
+    const wActiveInner = isVnLetter ? 28 : 38;
+    const wBrushMain = isVnLetter ? 28 : 38;
+    const wBrushCore = isVnLetter ? 5.5 : 7.5;
+    const wBrushCoreActive = isVnLetter ? 5 : 7;
 
-    // 1. Dòng kẻ ô li vở tập viết mầm non
+    // 1. Dòng kẻ ô li vở tập viết (4 dòng chuẩn chữ cái Tiếng Việt hoặc 3 dòng chữ số Math K)
     ctx.save();
     ctx.strokeStyle = tColors.upcomingDash;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 6]);
-    [38, 125].forEach(y => {
+    (isVnLetter ? [34, 102, 232] : [38, 125]).forEach(y => {
         ctx.beginPath();
         ctx.moveTo(18, y);
         ctx.lineTo(TRACE_VIRTUAL_W - 18, y);
@@ -803,9 +1018,10 @@ function updateAndRenderTracingCanvas(timestamp, dt) {
     ctx.setLineDash([]);
     ctx.strokeStyle = tColors.activeOuter;
     ctx.lineWidth = 2;
+    const baselineY = isVnLetter ? 186 : 212;
     ctx.beginPath();
-    ctx.moveTo(18, 212);
-    ctx.lineTo(TRACE_VIRTUAL_W - 18, 212);
+    ctx.moveTo(18, baselineY);
+    ctx.lineTo(TRACE_VIRTUAL_W - 18, baselineY);
     ctx.stroke();
     ctx.restore();
 
@@ -817,11 +1033,11 @@ function updateAndRenderTracingCanvas(timestamp, dt) {
         for (let s = traceState.strokeIndex + 1; s < traceState.strokes.length; s++) {
             const st = traceState.strokes[s];
             ctx.strokeStyle = tColors.upcomingOuter;
-            ctx.lineWidth = 42;
+            ctx.lineWidth = wUpcomingOuter;
             strokePolylinePath(ctx, st);
 
             ctx.strokeStyle = tColors.upcomingInner;
-            ctx.lineWidth = 36;
+            ctx.lineWidth = wUpcomingInner;
             strokePolylinePath(ctx, st);
 
             ctx.save();
@@ -839,11 +1055,11 @@ function updateAndRenderTracingCanvas(timestamp, dt) {
 
         if (!traceState.dotOnlyMode) {
             ctx.strokeStyle = tColors.activeOuter;
-            ctx.lineWidth = 44;
+            ctx.lineWidth = wActiveOuter;
             strokePolylinePath(ctx, activeStroke);
 
             ctx.strokeStyle = tColors.activeInner;
-            ctx.lineWidth = 38;
+            ctx.lineWidth = wActiveInner;
             strokePolylinePath(ctx, activeStroke);
 
             ctx.save();
@@ -870,12 +1086,12 @@ function updateAndRenderTracingCanvas(timestamp, dt) {
             ctx.shadowBlur = 15 + 6 * Math.sin(timestamp * 0.006);
         }
         ctx.strokeStyle = tColors.strokeMain;
-        ctx.lineWidth = 38;
+        ctx.lineWidth = wBrushMain;
         strokePolylinePath(ctx, st);
 
         ctx.shadowBlur = 0;
         ctx.strokeStyle = tColors.strokeCore;
-        ctx.lineWidth = 7.5;
+        ctx.lineWidth = wBrushCore;
         strokePolylinePath(ctx, st);
         ctx.restore();
     }
@@ -886,11 +1102,11 @@ function updateAndRenderTracingCanvas(timestamp, dt) {
 
         if (traceState.progressIdx > 0) {
             ctx.strokeStyle = tColors.strokeMain;
-            ctx.lineWidth = 38;
+            ctx.lineWidth = wBrushMain;
             strokePolylinePath(ctx, activeStroke, traceState.progressIdx);
 
             ctx.strokeStyle = tColors.strokeCoreActive;
-            ctx.lineWidth = 7;
+            ctx.lineWidth = wBrushCoreActive;
             strokePolylinePath(ctx, activeStroke, traceState.progressIdx);
         }
 

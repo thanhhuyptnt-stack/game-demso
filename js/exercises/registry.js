@@ -12,6 +12,7 @@ const ExerciseRegistry = (function () {
         }
         const normalized = {
             key: def.key,
+            subject: def.subject || 'math', // 'math' | 'vn'
             unit: def.unit || 1,
             stages: Array.isArray(def.stages) ? [...def.stages] : [2],
             icon: def.icon || '✨',
@@ -32,10 +33,11 @@ const ExerciseRegistry = (function () {
             order.push(normalized.key);
         }
 
-        // Đồng bộ tự động sang EXERCISE_MODES và CONCRETE_EXERCISE_KEYS trong js/data.js
+        // Đồng bộ tự động sang EXERCISE_MODES (giữ CONCRETE_EXERCISE_KEYS thuần Toán Math K 100%)
         if (typeof EXERCISE_MODES !== 'undefined') {
             EXERCISE_MODES[normalized.key] = {
                 key: normalized.key,
+                subject: normalized.subject,
                 unit: normalized.unit,
                 stages: normalized.stages,
                 icon: normalized.icon,
@@ -51,6 +53,7 @@ const ExerciseRegistry = (function () {
             };
         }
         if (
+            normalized.subject === 'math' &&
             typeof CONCRETE_EXERCISE_KEYS !== 'undefined' &&
             !normalized.hiddenFromFreePick &&
             !CONCRETE_EXERCISE_KEYS.includes(normalized.key)
@@ -69,6 +72,36 @@ const ExerciseRegistry = (function () {
 
     function getAll() {
         return order.map(k => modes.get(k)).filter(Boolean);
+    }
+
+    function getBySubject(subject = 'math') {
+        return getAll().filter(m => (m.subject || 'math') === subject);
+    }
+
+    function getFreePickKeysBySubject(subject = 'math') {
+        if (subject === 'vn') {
+            return getBySubject('vn').filter(m => !m.hiddenFromFreePick).map(m => m.key);
+        }
+        return typeof CONCRETE_EXERCISE_KEYS !== 'undefined' ? [...CONCRETE_EXERCISE_KEYS] : [];
+    }
+
+    function getDuelReadyKeysBySubject(subject = 'math') {
+        return getFreePickKeysBySubject(subject).filter(k => isDuelReady(k));
+    }
+
+    function normalizeModesForSubject(inputModes, subject = 'math') {
+        const universe = getFreePickKeysBySubject(subject);
+        if (!universe.length) return [];
+        if (typeof inputModes === 'string') {
+            if (inputModes === 'mixed') return [...universe];
+            if (universe.includes(inputModes)) return [inputModes];
+        }
+        if (!Array.isArray(inputModes) || !inputModes.length) {
+            return [...universe];
+        }
+        const validSet = new Set(inputModes.filter(k => universe.includes(k)));
+        if (!validSet.size) return [...universe];
+        return universe.filter(k => validSet.has(k));
     }
 
     function getByUnit(unit) {
@@ -106,6 +139,9 @@ const ExerciseRegistry = (function () {
         if (!tracingEnabled) return false;
         const policy = getTracePolicy(modeKey);
         if (policy === 'skip') return false;
+        if (policy === 'vn_letter') {
+            return typeof isTraceableVnLetter === 'function' && isTraceableVnLetter(answerNum);
+        }
         const n = Number(answerNum);
         return Number.isInteger(n) && n >= 0 && n <= 20;
     }
@@ -261,6 +297,7 @@ const ExerciseRegistry = (function () {
         const ctx = {
             scope: 'adventure',
             side: 'adventure',
+            subject: def.subject || 'math',
             compact: false,
             stageEl,
             keypadEl,
@@ -268,7 +305,15 @@ const ExerciseRegistry = (function () {
             task,
             levelNumbers: [...cfg.numbers],
             singleAnswerMode: Boolean(state.singleAnswerMode),
+            vnSilentReadMode: Boolean(state.vnSilentReadMode),
+            vnFreeScope: (task && task.vnScope) || state.vnFreeScope || 'vowels_tones',
+            vnCustomSymbols: (task && task.vnCustomSymbols) || state.vnCustomSymbols || [],
             showEnglishTerms: Boolean(typeof MathKProgress !== 'undefined' && MathKProgress.getPref('showEnglishTerms', false)),
+            setAttemptLabel(label) {
+                if (label && state.activeAttemptRecord) {
+                    state.activeAttemptRecord.itemLabel = String(label);
+                }
+            },
             canInteract() {
                 return !solvedFlag && !state.isTransitioning && state.stepPhase === 'count' && state.queue.length > 0;
             },
@@ -317,7 +362,7 @@ const ExerciseRegistry = (function () {
                     }
                 }
             },
-            onSolved({ answerNum, speech, banner, delayMs, forceSkipTrace } = {}) {
+            onSolved({ answerNum, traceTarget, speech, banner, delayMs, forceSkipTrace } = {}) {
                 if (solvedFlag || state.isTransitioning) return;
                 solvedFlag = true;
                 const finalNum = answerNum !== undefined ? answerNum : currentAnswerNum;
@@ -334,6 +379,7 @@ const ExerciseRegistry = (function () {
                     delayMs !== undefined ? delayMs : 1900,
                     {
                         answerNum: finalNum,
+                        traceTarget: traceTarget || null,
                         forceSkipTrace: Boolean(forceSkipTrace),
                         modeKey: def.key
                     }
@@ -406,6 +452,8 @@ const ExerciseRegistry = (function () {
         const ctx = {
             scope: `duel-${side}`,
             side,
+            subject: def.subject || 'math',
+            battleFormat: duelMode.settings ? duelMode.settings.battleFormat : 'parallel',
             compact: true,
             stageEl,
             keypadEl,
@@ -413,6 +461,10 @@ const ExerciseRegistry = (function () {
             task,
             levelNumbers: Array.isArray(task.levelNumbers) ? [...task.levelNumbers] : duelMode.getLevelNumbers(),
             singleAnswerMode: false,
+            vnSilentReadMode: Boolean(duelMode.settings && duelMode.settings.vnSilentReadMode),
+            vnAutoSpeakAllowed: Boolean(duelMode.settings && duelMode.settings.battleFormat !== 'parallel'),
+            vnFreeScope: (task && task.vnScope) || (duelMode.settings && duelMode.settings.vnFreeScope) || 'vowels_tones',
+            vnCustomSymbols: (task && task.vnCustomSymbols) || (duelMode.settings && duelMode.settings.vnCustomSymbols) || [],
             showEnglishTerms: Boolean(typeof MathKProgress !== 'undefined' && MathKProgress.getPref('showEnglishTerms', false)),
             canInteract() {
                 return !solvedFlag && duelMode.canSideInteract(side);
@@ -506,6 +558,10 @@ const ExerciseRegistry = (function () {
         has,
         get,
         getAll,
+        getBySubject,
+        getFreePickKeysBySubject,
+        getDuelReadyKeysBySubject,
+        normalizeModesForSubject,
         getByUnit,
         getTracePolicy,
         isDuelReady,

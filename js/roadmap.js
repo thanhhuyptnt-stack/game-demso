@@ -734,15 +734,24 @@ const ROADMAP_STAGES = [
 ];
 
 function getRoadmapStageById(stageId) {
+    if (typeof stageId === 'string' && stageId.startsWith('vn_') && typeof VnRoadmap !== 'undefined') {
+        return VnRoadmap.getStageById(stageId);
+    }
     return ROADMAP_STAGES.find(s => s.id === stageId) || null;
 }
 
-function getRoadmapStagesByUnit(unit = 1) {
+function getRoadmapStagesByUnit(unit = 1, subject = 'math') {
+    if (subject === 'vn' && typeof VnRoadmap !== 'undefined') {
+        return VnRoadmap.getStagesByUnit(unit);
+    }
     return ROADMAP_STAGES.filter(s => s.unit === unit);
 }
 
 // Xây dựng danh sách câu hỏi có tỉ lệ ôn xoắn ốc ~20% cho 1 Chặng hoặc bộ câu chuẩn cho Cổng Kiểm Tra Unit 1
 function buildRoadmapStageTasks(stageCfg, targetCount, orderMode) {
+    if (stageCfg && typeof stageCfg.id === 'string' && stageCfg.id.startsWith('vn_') && typeof VnRoadmap !== 'undefined') {
+        return VnRoadmap.buildStageTasks(stageCfg, targetCount, orderMode);
+    }
     const baseSeed = Math.floor(Math.random() * 1000);
 
     // 1. Cổng Kiểm Tra Unit 1 (Lessons 39–40): nạp đúng 6 hạng mục tiêu chuẩn
@@ -940,6 +949,9 @@ function buildRoadmapStageTasks(stageCfg, targetCount, orderMode) {
 
 // Tạo vòng Ôn Bổ Sung màu cam (Lesson 40 hoặc Lesson 80 — Additional Practice) chỉ gồm các hạng mục vừa sai
 function buildAdditionalPracticeTasks(assessId, weakKeys) {
+    if (typeof assessId === 'string' && assessId.startsWith('vn_') && typeof VnRoadmap !== 'undefined') {
+        return VnRoadmap.buildAdditionalPracticeTasks(assessId, weakKeys);
+    }
     const stageCfg = getRoadmapStageById(assessId);
     if (!stageCfg || !Array.isArray(stageCfg.assessmentCategories)) return [];
     const baseSeed = Math.floor(Math.random() * 1000);

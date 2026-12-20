@@ -13,13 +13,24 @@ const MathKProgress = (function () {
                 showEnglishTerms: false,
                 lastTab: 'roadmap',
                 lastSelectedStageId: 'u1_s1',
-                lastSelectedUnit: 1
+                lastSelectedUnit: 1,
+                activeSubject: 'math',
+                vnLastTab: 'roadmap',
+                vnLastSelectedUnit: 1,
+                vnLastSelectedStageId: 'vn_u1_s1',
+                vnSilentReadMode: false,
+                vnTracingEnabled: true,
+                vnFreeScope: 'vowels_tones'
             },
             stages: {},
             assessments: {
                 u1_assess: { passed: false, weakKeys: [], additionalCleared: false, lastPlayedAt: null },
                 u2_assess: { passed: false, weakKeys: [], additionalCleared: false, lastPlayedAt: null },
-                u3_assess: { passed: false, weakKeys: [], additionalCleared: false, lastPlayedAt: null }
+                u3_assess: { passed: false, weakKeys: [], additionalCleared: false, lastPlayedAt: null },
+                vn_u1_assess: { passed: false, weakKeys: [], additionalCleared: false, lastPlayedAt: null },
+                vn_u2_assess: { passed: false, weakKeys: [], additionalCleared: false, lastPlayedAt: null },
+                vn_u3_assess: { passed: false, weakKeys: [], additionalCleared: false, lastPlayedAt: null },
+                vn_u4_assess: { passed: false, weakKeys: [], additionalCleared: false, lastPlayedAt: null }
             }
         };
     }
@@ -40,15 +51,18 @@ const MathKProgress = (function () {
                 cache = defaults;
                 return cache;
             }
+            const mergedAssessments = {};
+            Object.keys(defaults.assessments).forEach(k => {
+                mergedAssessments[k] = {
+                    ...defaults.assessments[k],
+                    ...((parsed.assessments && parsed.assessments[k]) || {})
+                };
+            });
             cache = {
                 version: 1,
                 prefs: { ...defaults.prefs, ...(parsed.prefs || {}) },
                 stages: { ...(parsed.stages || {}) },
-                assessments: {
-                    u1_assess: { ...defaults.assessments.u1_assess, ...((parsed.assessments && parsed.assessments.u1_assess) || {}) },
-                    u2_assess: { ...defaults.assessments.u2_assess, ...((parsed.assessments && parsed.assessments.u2_assess) || {}) },
-                    u3_assess: { ...defaults.assessments.u3_assess, ...((parsed.assessments && parsed.assessments.u3_assess) || {}) }
-                }
+                assessments: mergedAssessments
             };
             return cache;
         } catch (_) {

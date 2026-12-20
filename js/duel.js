@@ -1413,6 +1413,7 @@ const DuelMode = {
     returnToAdventureOnCancel: true,
 
     settings: {
+        subject: 'math',             // 'math' | 'vn'
         opponentMode: 'ai',          // 'ai' | 'pvp'
         aiSpeed: 'medium',           // 'easy' | 'medium' | 'hard'
         leftTeam: ['princess'],      // 1 hoặc 2 mã nhân vật (không trùng bên phải)
@@ -1424,6 +1425,9 @@ const DuelMode = {
         roadmapStageId: 'u1_s1',     // Chặng lộ trình đang chọn cho Đối kháng
         levelKey: '1-5',             // '1-5' | '5-10' | '1-10' | '0-12' | '10-20' | '0-20' | 'custom'
         customNumbers: [1, 2, 3, 4, 5],
+        vnFreeScope: 'vowels_tones',
+        vnCustomSymbols: [],
+        vnSilentReadMode: false,
         selectedModes: [...LEGACY_STAGE1_KEYS]
     },
     pending: null,
@@ -1524,7 +1528,11 @@ const DuelMode = {
         }
     },
 
-    getDuelEligibleModeKeys() {
+    getDuelEligibleModeKeys(subject = null) {
+        const subj = subject || (this.pending ? this.pending.subject : this.settings.subject) || 'math';
+        if (typeof ExerciseRegistry !== 'undefined' && typeof ExerciseRegistry.getDuelReadyKeysBySubject === 'function') {
+            return ExerciseRegistry.getDuelReadyKeysBySubject(subj);
+        }
         return CONCRETE_EXERCISE_KEYS.filter(k =>
             typeof ExerciseRegistry === 'undefined' ? true : ExerciseRegistry.isDuelReady(k)
         );
@@ -1585,21 +1593,40 @@ const DuelMode = {
         SoundFX.playCountChime(5);
 
         this.returnToAdventureOnCancel = !fromDuel && !this.active;
-        // Đồng bộ phạm vi số, Chặng lộ trình & dạng bài từ Phiêu lưu sang Đối kháng (tự lọc các dạng phù hợp đối kháng!)
+        // Đồng bộ môn học, phạm vi, Chặng lộ trình & dạng bài từ Phiêu lưu sang Đối kháng (tự lọc các dạng phù hợp đối kháng!)
         if (!this.active && typeof state !== 'undefined') {
-            const eligible = this.getDuelEligibleModeKeys();
+            const advSubject = state.activeSubject === 'vn' ? 'vn' : 'math';
+            this.settings.subject = advSubject;
+            this.settings.vnSilentReadMode = Boolean(state.vnSilentReadMode);
+            this.settings.vnFreeScope = state.vnFreeScope || 'vowels_tones';
+            this.settings.vnCustomSymbols = Array.isArray(state.vnCustomSymbols) ? [...state.vnCustomSymbols] : [];
+
+            const eligible = this.getDuelEligibleModeKeys(advSubject);
             const advStageId = state.activeRoadmapStageId || state.pendingRoadmapStageId;
             const advStage = (advStageId && typeof getRoadmapStageById === 'function')
                 ? getRoadmapStageById(advStageId)
                 : null;
-            if (state.setupTab === 'roadmap' && advStage && Array.isArray(advStage.duelModes) && advStage.duelModes.length) {
+            const stageMatchesSubject = advStage && ((advStage.subject || 'math') === advSubject);
+
+            if (state.setupTab === 'roadmap' && stageMatchesSubject && Array.isArray(advStage.duelModes) && advStage.duelModes.length) {
                 this.settings.setupTab = 'roadmap';
                 this.settings.roadmapStageId = advStage.id;
                 this.settings.roadmapUnit = advStage.unit || 1;
                 this.settings.selectedModes = advStage.duelModes.filter(m => eligible.includes(m));
-                this.settings.levelKey = advStage.defaultLevelKey || 'custom';
-                this.settings.customNumbers = [...advStage.defaultNumbers];
-            } else if (!this.pending) {
+                if (advSubject === 'math') {
+                    this.settings.levelKey = advStage.defaultLevelKey || 'custom';
+                    this.settings.customNumbers = [...advStage.defaultNumbers];
+                }
+            } else if (advSubject === 'vn') {
+                this.settings.setupTab = state.setupTab === 'free' ? 'free' : 'roadmap';
+                const fallbackVn = typeof getRoadmapStageById === 'function' ? getRoadmapStageById('vn_u1_s1') : null;
+                this.settings.roadmapStageId = (stageMatchesSubject ? advStage.id : (fallbackVn ? fallbackVn.id : 'vn_u1_s1'));
+                this.settings.roadmapUnit = (stageMatchesSubject ? advStage.unit : 1) || 1;
+                const inheritedVn = (typeof ExerciseRegistry !== 'undefined'
+                    ? ExerciseRegistry.normalizeModesForSubject(state.selectedExerciseModes, 'vn')
+                    : eligible).filter(m => eligible.includes(m));
+                this.settings.selectedModes = inheritedVn.length ? inheritedVn : [...eligible];
+            } else if (!this.pending || this.pending.subject !== 'math') {
                 this.settings.setupTab = state.setupTab === 'free' ? 'free' : 'roadmap';
                 const inherited = normalizeSelectedExerciseModes(state.selectedExerciseModes).filter(m => eligible.includes(m));
                 this.settings.selectedModes = inherited.length ? inherited : [...LEGACY_STAGE1_KEYS];
@@ -1621,6 +1648,7 @@ const DuelMode = {
             : null;
         this.pending = {
             ...this.settings,
+            subject: this.settings.subject || 'math',
             roadmapUnit: this.settings.roadmapUnit || (initStage ? initStage.unit : 1) || 1,
             leftTeam: [...safeTeams.leftTeam],
             rightTeam: [...safeTeams.rightTeam],
@@ -1629,6 +1657,7 @@ const DuelMode = {
             teamNotice: '',
             teamNoticeTone: 'info',
             customNumbers: [...this.settings.customNumbers],
+            vnCustomSymbols: Array.isArray(this.settings.vnCustomSymbols) ? [...this.settings.vnCustomSymbols] : [],
             selectedModes: [...this.settings.selectedModes]
         };
 
@@ -1805,20 +1834,68 @@ const DuelMode = {
         this.syncSetupUI();
     },
 
+    setPendingSubject(subject) {
+        if (!this.pending) return;
+        const target = subject === 'vn' ? 'vn' : 'math';
+        if (this.pending.subject === target) return;
+        this.pending.subject = target;
+        const eligible = this.getDuelEligibleModeKeys(target);
+        if (target === 'vn') {
+            this.pending.roadmapUnit = 1;
+            const st = typeof getRoadmapStageById === 'function' ? getRoadmapStageById('vn_u1_s1') : null;
+            this.pending.roadmapStageId = st ? st.id : 'vn_u1_s1';
+            const stModes = st && Array.isArray(st.duelModes) ? st.duelModes.filter(k => eligible.includes(k)) : eligible;
+            this.pending.selectedModes = this.pending.setupTab === 'roadmap' && stModes.length ? stModes : [...eligible];
+            this.pending.vnFreeScope = this.pending.vnFreeScope || 'vowels_tones';
+        } else {
+            this.pending.roadmapUnit = 1;
+            const st = typeof getRoadmapStageById === 'function' ? getRoadmapStageById('u1_s1') : null;
+            this.pending.roadmapStageId = st ? st.id : 'u1_s1';
+            const stModes = st && Array.isArray(st.duelModes) ? st.duelModes.filter(k => eligible.includes(k)) : [...LEGACY_STAGE1_KEYS];
+            this.pending.selectedModes = this.pending.setupTab === 'roadmap' && stModes.length ? stModes : [...LEGACY_STAGE1_KEYS];
+            if (st) {
+                this.pending.levelKey = st.defaultLevelKey || '1-5';
+                this.pending.customNumbers = [...st.defaultNumbers];
+            }
+        }
+        SoundFX.playCountChime(target === 'vn' ? 7 : 5);
+        this.syncSetupUI();
+    },
+
+    setPendingVnFreeScope(scopeKey) {
+        if (!this.pending) return;
+        if (typeof VnRoadmap !== 'undefined' && !VnRoadmap.isScopeAvailable(scopeKey)) {
+            SoundFX.playCuteOops();
+            return;
+        }
+        this.pending.vnFreeScope = scopeKey;
+        SoundFX.playCountChime(5);
+        this.syncSetupUI();
+    },
+
     setPendingSetupTab(tab) {
         if (!this.pending) return;
         this.pending.setupTab = tab === 'free' ? 'free' : 'roadmap';
+        if (this.pending.setupTab === 'free' && this.pending.subject === 'vn') {
+            this.pending.selectedModes = this.getDuelEligibleModeKeys('vn');
+        }
         SoundFX.playCountChime(this.pending.setupTab === 'roadmap' ? 6 : 4);
         this.syncSetupUI();
     },
 
     selectPendingRoadmapUnit(unitNum) {
         if (!this.pending || typeof getRoadmapStagesByUnit !== 'function') return;
+        const subj = this.pending.subject || 'math';
         const u = Number(unitNum) || 1;
         this.pending.roadmapUnit = u;
-        const stages = getRoadmapStagesByUnit(u).filter(s => Array.isArray(s.duelModes) && s.duelModes.length > 0);
+        const stages = getRoadmapStagesByUnit(u, subj).filter(s =>
+            Array.isArray(s.duelModes) &&
+            s.duelModes.length > 0 &&
+            (subj !== 'vn' || typeof VnRoadmap === 'undefined' || VnRoadmap.isStageAvailable(s))
+        );
         const curStage = typeof getRoadmapStageById === 'function' ? getRoadmapStageById(this.pending.roadmapStageId) : null;
-        if ((!curStage || curStage.unit !== u) && stages.length) {
+        const curAvail = curStage && (subj !== 'vn' || typeof VnRoadmap === 'undefined' || VnRoadmap.isStageAvailable(curStage));
+        if ((!curAvail || curStage.unit !== u || (curStage.subject || 'math') !== subj) && stages.length) {
             this.selectPendingRoadmapStage(stages[0].id);
             return;
         }
@@ -1830,22 +1907,27 @@ const DuelMode = {
         if (!this.pending || typeof getRoadmapStageById !== 'function') return;
         const st = getRoadmapStageById(stageId);
         if (!st) return;
-        const eligible = this.getDuelEligibleModeKeys();
+        const subj = (st.subject === 'vn' || st.id.startsWith('vn_')) ? 'vn' : 'math';
+        if (subj === 'vn' && typeof VnRoadmap !== 'undefined' && !VnRoadmap.isStageAvailable(st)) return;
+        const eligible = this.getDuelEligibleModeKeys(subj);
         const duelList = (Array.isArray(st.duelModes) && st.duelModes.length ? st.duelModes : st.modes)
             .filter(k => eligible.includes(k));
+        this.pending.subject = subj;
         this.pending.setupTab = 'roadmap';
         this.pending.roadmapUnit = st.unit || 1;
         this.pending.roadmapStageId = st.id;
-        this.pending.selectedModes = duelList.length ? duelList : [...LEGACY_STAGE1_KEYS];
-        this.pending.levelKey = st.defaultLevelKey || 'custom';
-        this.pending.customNumbers = [...st.defaultNumbers];
+        this.pending.selectedModes = duelList.length ? duelList : (subj === 'vn' ? [...eligible] : [...LEGACY_STAGE1_KEYS]);
+        if (subj === 'math') {
+            this.pending.levelKey = st.defaultLevelKey || 'custom';
+            this.pending.customNumbers = [...st.defaultNumbers];
+        }
         SoundFX.playCountChime(6);
         this.syncSetupUI();
     },
 
     togglePendingMode(modeKey) {
         if (!this.pending) return;
-        const eligible = this.getDuelEligibleModeKeys();
+        const eligible = this.getDuelEligibleModeKeys(this.pending.subject);
         if (!eligible.includes(modeKey)) return;
         const cur = new Set(this.pending.selectedModes.filter(k => eligible.includes(k)));
         if (cur.has(modeKey)) {
@@ -1864,7 +1946,7 @@ const DuelMode = {
 
     selectAllPendingModes() {
         if (!this.pending) return;
-        this.pending.selectedModes = this.getDuelEligibleModeKeys();
+        this.pending.selectedModes = this.getDuelEligibleModeKeys(this.pending.subject);
         SoundFX.playCountChime(7);
         this.syncSetupUI();
     },
@@ -1994,15 +2076,21 @@ const DuelMode = {
             const btn = document.getElementById(`duelOptFormat_${k}`);
             if (btn) btn.classList.toggle('duel-opt-active', p.battleFormat === k);
         });
+        const isVnDuel = p.subject === 'vn';
         const fmtDesc = document.getElementById('duelFormatDesc');
         if (fmtDesc && DUEL_BATTLE_FORMATS[p.battleFormat]) {
-            fmtDesc.textContent = DUEL_BATTLE_FORMATS[p.battleFormat].desc;
+            fmtDesc.textContent = (isVnDuel && p.battleFormat === 'parallel')
+                ? 'Song song: Mỗi bên 1 đề tranh/chữ độc lập (tắt tự đọc đồng thời, giữ nút 🔊 từng bên)!'
+                : DUEL_BATTLE_FORMATS[p.battleFormat].desc;
         }
 
-        // 4. Bật/Tắt Tập viết số
+        // 4. Bật/Tắt Tập viết số (ẩn khi chọn Tiếng Việt)
         const traceBtn = document.getElementById('duelOptTracingToggle');
         const tracePill = document.getElementById('duelOptTracingPill');
-        if (traceBtn) traceBtn.classList.toggle('duel-opt-active-green', p.tracingEnabled);
+        if (traceBtn) {
+            traceBtn.classList.toggle('hidden', isVnDuel);
+            traceBtn.classList.toggle('duel-opt-active-green', p.tracingEnabled);
+        }
         if (tracePill) {
             tracePill.textContent = p.tracingEnabled ? '✓ Đang Bật' : 'Đang Tắt';
             tracePill.className = p.tracingEnabled
@@ -2016,6 +2104,18 @@ const DuelMode = {
             if (btn) btn.classList.toggle('duel-opt-active', p.winSteps === n);
         });
 
+        // 5B. Bộ chuyển môn (Toán Math K | Tiếng Việt)
+        const dSubMath = document.getElementById('duelSubjectBtn_math');
+        const dSubVn = document.getElementById('duelSubjectBtn_vn');
+        const dSec5Title = document.getElementById('duelSection5Title');
+        if (dSubMath) dSubMath.classList.toggle('duel-opt-active', !isVnDuel);
+        if (dSubVn) dSubVn.classList.toggle('duel-opt-active-green', isVnDuel);
+        if (dSec5Title) {
+            dSec5Title.textContent = isVnDuel
+                ? '5. Chọn môn & nội dung đấu (Tiếng Việt — Tập Đánh Vần):'
+                : '5. Chọn môn & nội dung đấu (Toán Math K • Unit 1–3):';
+        }
+
         // 6. Chuyển Tab 2 chế độ chọn nội dung trong Đối kháng (Theo Lộ Trình / Chọn Tự Do)
         const isDuelRoadmap = p.setupTab !== 'free';
         const dTabRoad = document.getElementById('duelTabBtn_roadmap');
@@ -2027,23 +2127,30 @@ const DuelMode = {
         if (dPanelRoad) dPanelRoad.classList.toggle('hidden', !isDuelRoadmap);
         if (dPanelFree) dPanelFree.classList.toggle('hidden', isDuelRoadmap);
 
-        // Render danh sách Chặng Unit 1 & Unit 2 cho Đối kháng (có thanh chuyển Unit gọn + tự lọc chặng có duelModes)
+        // Render danh sách Chặng cho Đối kháng (Toán Math K hoặc Tiếng Việt)
         const dRoadList = document.getElementById('duelRoadmapStagesList');
         if (dRoadList && typeof getRoadmapStagesByUnit === 'function') {
             const duelUnit = p.roadmapUnit || 1;
-            const availUnits = (typeof ROADMAP_UNITS !== 'undefined' ? ROADMAP_UNITS.filter(u => u.available) : [{ unit: 1, icon: '🌱', shortLabel: 'Unit 1' }]);
+            const rawUnits = isVnDuel
+                ? (typeof VnRoadmap !== 'undefined' ? VnRoadmap.getUnits() : [])
+                : (typeof ROADMAP_UNITS !== 'undefined' ? ROADMAP_UNITS : []);
+            const availUnits = rawUnits.filter(u => u.available);
             const unitToggleHTML = availUnits.length > 1 ? `
                 <div class="col-span-full flex items-center gap-1.5 mb-0.5">
                     ${availUnits.map(u => `
                         <button type="button" onclick="DuelMode.selectPendingRoadmapUnit(${u.unit})"
                             class="duel-opt-btn flex-1 py-1 text-center font-bold text-[11px] ${duelUnit === u.unit ? 'duel-opt-active' : ''}">
-                            ${u.icon} ${u.title}
+                            ${u.icon} ${u.shortLabel || u.title}
                         </button>
                     `).join('')}
                 </div>
             ` : '';
 
-            const duelStages = getRoadmapStagesByUnit(duelUnit).filter(s => Array.isArray(s.duelModes) && s.duelModes.length > 0);
+            const duelStages = getRoadmapStagesByUnit(duelUnit, p.subject).filter(s =>
+                Array.isArray(s.duelModes) &&
+                s.duelModes.length > 0 &&
+                (!isVnDuel || typeof VnRoadmap === 'undefined' || VnRoadmap.isStageAvailable(s))
+            );
             dRoadList.innerHTML = unitToggleHTML + duelStages.map(st => {
                 const active = p.roadmapStageId === st.id;
                 return `
@@ -2051,7 +2158,7 @@ const DuelMode = {
                         class="duel-opt-btn text-left flex items-center justify-between gap-2 ${active ? 'duel-opt-active-green' : ''}">
                         <div class="min-w-0">
                             <div class="font-bold text-[11px] leading-tight truncate">${st.icon} ${st.shortTitle}</div>
-                            <div class="text-[9px] opacity-80 leading-tight truncate">${st.lessonsLabel} • ${st.duelModes.length} dạng đấu nhanh</div>
+                            <div class="text-[9px] opacity-80 leading-tight truncate">${st.bookPages || st.lessonsLabel} • ${st.duelModes.length} dạng đấu nhanh</div>
                         </div>
                         ${active ? '<span class="duel-pill-on shrink-0">✓ Chọn</span>' : ''}
                     </button>
@@ -2059,40 +2166,64 @@ const DuelMode = {
             }).join('');
         }
 
-        // 6B. Phạm vi số (0–20)
-        ['1-5', '5-10', '1-10', '0-12', '10-20', '0-20', 'custom'].forEach(k => {
-            const btn = document.getElementById(`duelOptLevel_${k}`);
-            if (btn) btn.classList.toggle('duel-opt-active', p.levelKey === k);
-        });
-        const customWrap = document.getElementById('duelCustomNumWrap');
-        if (customWrap) {
-            customWrap.classList.toggle('hidden', p.levelKey !== 'custom');
-            if (p.levelKey === 'custom') {
-                const strip = document.getElementById('duelCustomNumStrip');
-                if (strip) {
-                    let html = '';
-                    for (let n = 0; n <= 20; n++) {
-                        const on = p.customNumbers.includes(n);
-                        html += `
-                            <button type="button" onclick="DuelMode.togglePendingCustomNumber(${n})"
-                                class="duel-num-chip ${on ? 'duel-num-chip-on' : ''}">
-                                ${n}
-                            </button>
-                        `;
+        // 6B. Phạm vi số (Toán) hoặc Phạm vi Chữ/Vần (Tiếng Việt)
+        const mathFreeWrap = document.getElementById('duelMathFreeLevelWrap');
+        const vnFreeWrap = document.getElementById('duelVnFreeScopeWrap');
+        if (mathFreeWrap) mathFreeWrap.classList.toggle('hidden', isVnDuel);
+        if (vnFreeWrap) vnFreeWrap.classList.toggle('hidden', !isVnDuel);
+
+        if (isVnDuel) {
+            const vnScopeGrid = document.getElementById('duelVnScopeGrid');
+            if (vnScopeGrid && typeof VN_FREE_SCOPES !== 'undefined') {
+                const curScope = p.vnFreeScope || 'vowels_tones';
+                vnScopeGrid.innerHTML = VN_FREE_SCOPES.filter(s => s.key !== 'custom').map(sc => {
+                    const avail = typeof VnRoadmap === 'undefined' || VnRoadmap.isScopeAvailable(sc.key);
+                    const on = curScope === sc.key;
+                    return `
+                        <button type="button" onclick="DuelMode.setPendingVnFreeScope('${sc.key}')" ${avail ? '' : 'disabled'}
+                            class="duel-opt-btn text-[10px] py-1 px-1.5 ${on ? 'duel-opt-active-green' : ''} ${avail ? '' : 'opacity-45 cursor-not-allowed'}">
+                            ${sc.icon} ${sc.label}${avail ? '' : ' 🔜'}
+                        </button>
+                    `;
+                }).join('');
+            }
+        } else {
+            ['1-5', '5-10', '1-10', '0-12', '10-20', '0-20', 'custom'].forEach(k => {
+                const btn = document.getElementById(`duelOptLevel_${k}`);
+                if (btn) btn.classList.toggle('duel-opt-active', p.levelKey === k);
+            });
+            const customWrap = document.getElementById('duelCustomNumWrap');
+            if (customWrap) {
+                customWrap.classList.toggle('hidden', p.levelKey !== 'custom');
+                if (p.levelKey === 'custom') {
+                    const strip = document.getElementById('duelCustomNumStrip');
+                    if (strip) {
+                        let html = '';
+                        for (let n = 0; n <= 20; n++) {
+                            const on = p.customNumbers.includes(n);
+                            html += `
+                                <button type="button" onclick="DuelMode.togglePendingCustomNumber(${n})"
+                                    class="duel-num-chip ${on ? 'duel-num-chip-on' : ''}">
+                                    ${n}
+                                </button>
+                            `;
+                        }
+                        strip.innerHTML = html;
                     }
-                    strip.innerHTML = html;
                 }
             }
         }
 
-        // 7. Dạng bài tập Đối kháng (động toàn bộ mode duelReady)
-        const eligibleModes = this.getDuelEligibleModeKeys();
+        // 7. Dạng bài tập Đối kháng (động toàn bộ mode duelReady theo môn đang chọn)
+        const eligibleModes = this.getDuelEligibleModeKeys(p.subject);
         const activeEligible = p.selectedModes.filter(k => eligibleModes.includes(k));
         const allBtn = document.getElementById('duelOptMode_all');
         const allSelected = activeEligible.length === eligibleModes.length;
         if (allBtn) {
             allBtn.classList.toggle('duel-opt-active-green', allSelected);
-            allBtn.textContent = `🎲 Trộn tất cả (${eligibleModes.length} dạng đối kháng)`;
+            allBtn.textContent = isVnDuel
+                ? `🎲 Trộn tất cả (${eligibleModes.length} dạng Tiếng Việt)`
+                : `🎲 Trộn tất cả (${eligibleModes.length} dạng đối kháng)`;
         }
 
         const countBadge = document.getElementById('duelModesCountBadge');
@@ -2116,29 +2247,38 @@ const DuelMode = {
         const startLabel = document.getElementById('duelStartBtnText');
         if (startLabel) {
             const rightSuffix = p.opponentMode === 'ai' ? ' (Máy)' : '';
-            startLabel.textContent = `⚔️ Bắt đầu: ${leftInfo.shortName} vs ${rightInfo.shortName}${rightSuffix}!`;
+            const subjPrefix = isVnDuel ? '📖 ' : '';
+            startLabel.textContent = `⚔️ ${subjPrefix}Bắt đầu: ${leftInfo.shortName} vs ${rightInfo.shortName}${rightSuffix}!`;
         }
     },
 
     confirmAndStart() {
         if (this.pending) {
             const safeTeams = sanitizeDuelTeams(this.pending.leftTeam, this.pending.rightTeam);
-            const eligible = this.getDuelEligibleModeKeys();
-            const cleanModes = normalizeSelectedExerciseModes(this.pending.selectedModes).filter(k => eligible.includes(k));
+            const subj = this.pending.subject === 'vn' ? 'vn' : 'math';
+            const eligible = this.getDuelEligibleModeKeys(subj);
+            const cleanModes = (typeof ExerciseRegistry !== 'undefined'
+                ? ExerciseRegistry.normalizeModesForSubject(this.pending.selectedModes, subj)
+                : normalizeSelectedExerciseModes(this.pending.selectedModes)
+            ).filter(k => eligible.includes(k));
             this.settings = {
+                subject: subj,
                 opponentMode: this.pending.opponentMode,
                 aiSpeed: this.pending.aiSpeed,
                 leftTeam: safeTeams.leftTeam,
                 rightTeam: safeTeams.rightTeam,
                 battleFormat: this.pending.battleFormat,
-                tracingEnabled: this.pending.tracingEnabled,
+                tracingEnabled: subj === 'vn' ? false : this.pending.tracingEnabled,
                 winSteps: this.pending.winSteps,
                 setupTab: this.pending.setupTab || 'roadmap',
                 roadmapUnit: this.pending.roadmapUnit || 1,
-                roadmapStageId: this.pending.roadmapStageId || 'u1_s1',
+                roadmapStageId: this.pending.roadmapStageId || (subj === 'vn' ? 'vn_u1_s1' : 'u1_s1'),
                 levelKey: this.pending.levelKey,
                 customNumbers: [...this.pending.customNumbers],
-                selectedModes: cleanModes.length ? cleanModes : [...LEGACY_STAGE1_KEYS]
+                vnFreeScope: this.pending.vnFreeScope || 'vowels_tones',
+                vnCustomSymbols: Array.isArray(this.pending.vnCustomSymbols) ? [...this.pending.vnCustomSymbols] : [],
+                vnSilentReadMode: Boolean(this.pending.vnSilentReadMode),
+                selectedModes: cleanModes.length ? cleanModes : (subj === 'vn' ? [...eligible] : [...LEGACY_STAGE1_KEYS])
             };
         }
         if (this.setupNoticeTimer) {
@@ -2182,6 +2322,7 @@ const DuelMode = {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
         }
+        if (typeof VnSpeech !== 'undefined') VnSpeech.stop();
         stopVietnameseSpeech();
 
         ['duelModeRoot', 'duelSetupModal', 'duelVictoryModal'].forEach(id => {
@@ -2217,6 +2358,7 @@ const DuelMode = {
      * --------------------------------------------------------------------- */
     startMatch() {
         this.clearTimers();
+        if (typeof VnSpeech !== 'undefined') VnSpeech.stop();
         stopVietnameseSpeech();
         SoundFX.init();
         SoundFX.playDuelStartHorn();
@@ -2366,10 +2508,11 @@ const DuelMode = {
         // Nhãn thông tin chế độ trên thanh Header
         const modePill = document.getElementById('duelHeaderModePill');
         if (modePill) {
+            const subjShort = s.subject === 'vn' ? '📖 Tiếng Việt • ' : '';
             const fmtShort = (DUEL_BATTLE_FORMATS[s.battleFormat] || DUEL_BATTLE_FORMATS.parallel).short;
             const oppShort = s.opponentMode === 'ai' ? `🤖 Máy ${DUEL_AI_SPEEDS[s.aiSpeed].label}` : '👨‍👩‍👧 2 Người';
-            const traceShort = s.tracingEnabled ? ' • ✍️ Tập viết' : '';
-            modePill.textContent = `${oppShort} • ${fmtShort}${traceShort}`;
+            const traceShort = (s.subject !== 'vn' && s.tracingEnabled) ? ' • ✍️ Tập viết' : '';
+            modePill.textContent = `${subjShort}${oppShort} • ${fmtShort}${traceShort}`;
         }
 
         // Áp màu tia phép & thanh kéo co cho cả 2 bên Trái – Phải
@@ -2551,11 +2694,29 @@ const DuelMode = {
      * --------------------------------------------------------------------- */
     createTaskForSide(side, forcedSeed = null) {
         this.taskCounter++;
-        const levelNums = this.getLevelNumbers();
-        const modes = normalizeSelectedExerciseModes(this.settings.selectedModes);
         const seed = forcedSeed !== null
             ? forcedSeed
             : (Date.now() % 100000) + this.taskCounter * 37 + (side === 'right' ? 911 : 17);
+
+        // Nhánh Môn Tiếng Việt: dùng bộ sinh đề deterministic hỗ trợ shared/turn/parallel!
+        if (this.settings.subject === 'vn' && typeof VnRoadmap !== 'undefined') {
+            const vnTask = VnRoadmap.createDuelTask({
+                side,
+                setupTab: this.settings.setupTab,
+                stageId: this.settings.roadmapStageId,
+                freeScopeKey: this.settings.vnFreeScope || 'vowels_tones',
+                customSymbols: this.settings.vnCustomSymbols || [],
+                selectedModes: this.settings.selectedModes,
+                battleFormat: this.settings.battleFormat,
+                seed,
+                lastMode: this.lastModeBySide[side]
+            });
+            this.lastModeBySide[side] = vnTask.modeKey;
+            return vnTask;
+        }
+
+        const levelNums = this.getLevelNumbers();
+        const modes = normalizeSelectedExerciseModes(this.settings.selectedModes);
         const rand = createDuelRng(seed);
 
         // Chọn số tránh lặp 2 câu liên tiếp nếu có từ 2 số trở lên
@@ -2639,6 +2800,23 @@ const DuelMode = {
 
         if (this.settings.battleFormat === 'turn') {
             this.applyTurnLockUI();
+        }
+
+        // Chính sách âm thanh Tiếng Việt trong Đối Kháng:
+        // - parallel: KHÔNG tự đọc từ 2 nửa màn hình cùng lúc (giữ nút 🔊 thủ công mỗi bên)
+        // - shared: tự đọc câu hỏi đúng 1 lần (từ bên trái)
+        // - turn: tự đọc câu hỏi của bên đang tới lượt
+        if (this.settings.subject === 'vn' && pane.speechText) {
+            const shouldSpeakShared = this.settings.battleFormat === 'shared' && side === 'left';
+            const shouldSpeakTurn = this.settings.battleFormat === 'turn' && this.activeTurn === side;
+            if (shouldSpeakShared || shouldSpeakTurn) {
+                const snapSpeech = pane.speechText;
+                this.schedule(() => {
+                    if (this.phase === 'playing') {
+                        speakVietnamese(snapSpeech, { queue: true });
+                    }
+                }, 260);
+            }
         }
     },
 
@@ -4336,7 +4514,7 @@ const DuelMode = {
                 this.stats.right.streak = 0;
                 this.updateScoreBadgesUI();
                 SoundFX.playCuteOops();
-                this.setPaneFeedback('right', `${aiInfo.icon} ${aiInfo.shortName} đếm nhầm rồi! Hihi!`, 'error');
+                this.setPaneFeedback('right', `${aiInfo.icon} ${aiInfo.shortName} ${this.settings.subject === 'vn' ? 'đánh vần nhầm' : 'đếm nhầm'} rồi! Hihi!`, 'error');
 
                 if (this.settings.battleFormat === 'turn') {
                     this.ai.active = false;
@@ -4352,14 +4530,14 @@ const DuelMode = {
                 this.ai.stage = 'stumble';
                 this.ai.startedAt = timestamp;
                 this.ai.durationMs = 1500;
-                this.updateAIHudUI(ratio, `😮 ${aiInfo.shortName} đếm nhầm, đang sửa lại...`);
+                this.updateAIHudUI(ratio, `😮 ${aiInfo.shortName} ${this.settings.subject === 'vn' ? 'đọc nhầm' : 'đếm nhầm'}, đang sửa lại...`);
                 return;
             }
 
             this.updateAIHudUI(
                 ratio,
                 ratio < 0.5
-                    ? `${aiInfo.icon} ${aiInfo.shortName} đang đếm hình...`
+                    ? `${aiInfo.icon} ${aiInfo.shortName} ${this.settings.subject === 'vn' ? 'đang đánh vần...' : 'đang đếm hình...'}`
                     : `${aiInfo.icon} ${aiInfo.shortName} sắp tung phép!`
             );
 
